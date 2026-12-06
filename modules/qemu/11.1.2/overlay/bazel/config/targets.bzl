@@ -16,6 +16,7 @@ write <target>-config-target.h / -config-devices.h.
 """
 
 load("//bazel/config:config_host.bzl", "CONFIG_HOST", "CONFIG_HOST_WINDOWS")
+load("//bazel/config:host.bzl", "qemu_kvm_targets")
 load("//bazel/config:options.bzl", "OPTIONS")
 
 # meson.build: disassemblers
@@ -201,8 +202,9 @@ def _qemu_targets_impl(mctx):
     if tag and tag.device_mode:
         default_devices = tag.device_mode == "defconfig"
     accelerators = tag.accelerators if tag and tag.accelerators else [accelerator]
-    if accelerators != [accelerator]:
-        fail("this host requires accelerators = {}".format([accelerator]))
+    # meson.build: TCG runs on every supported host CPU, beside KVM on Linux
+    # and WHPX on Windows (tcg/region.c allocates its buffer with VirtualAlloc).
+    _check_choices("accelerators", accelerators, [accelerator, "tcg"])
     backends = tag.trace_backends if tag else ["profile-default"]
     if backends == ["profile-default"]:
         backends = ["simple"] if profile == "default" else ["nop"]
@@ -213,13 +215,18 @@ def _qemu_targets_impl(mctx):
     if features == ["profile-default"]:
         features = ["pixman", "slirp"] if profile == "default" else []
     _check_choices("features", features, ["pixman", "slirp"])
+    config_host = CONFIG_HOST_WINDOWS if windows else CONFIG_HOST
     settings = {
         "accelerators": accelerators,
-        "config_host": (CONFIG_HOST_WINDOWS if windows else CONFIG_HOST) | {
+        "config_host": config_host | {
+            "CONFIG_KVM_TARGETS": qemu_kvm_targets(config_host, accelerators),
             "CONFIG_PIXMAN": "pixman" in features,
             "CONFIG_SLIRP": "slirp" in features,
             "CONFIG_TRACE_SIMPLE": "simple" in backends,
             "CONFIG_TRACE_LOG": "log" in backends,
+            # meson.build sets 1, as <target>-config-target.h does; a bare
+            # #define would be redefined there.
+            "CONFIG_TCG": 1 if "tcg" in accelerators else False,
         },
         "default_devices": default_devices,
         "device_set": str(tag.devices) if tag and tag.devices else devmak,
@@ -236,8 +243,7 @@ def _qemu_targets_impl(mctx):
     settings["configure_args"] = [
         "--target-list=" + target,
         "--without-default-features",
-        "--enable-" + accelerator,
-        "--disable-tcg",
+    ] + ["--{}-{}".format("enable" if a in accelerators else "disable", a) for a in [accelerator, "tcg"]] + [
         "--disable-tools",
         "--disable-docs",
         "--disable-modules",

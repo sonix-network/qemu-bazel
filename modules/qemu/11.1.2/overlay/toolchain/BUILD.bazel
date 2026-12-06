@@ -1,3 +1,4 @@
+load("@qemu_targets//:settings.bzl", "SETTINGS")
 load(":qemu_toolchain.bzl", "qemu_toolchain")
 
 toolchain_type(
@@ -5,14 +6,15 @@ toolchain_type(
     visibility = ["//visibility:public"],
 )
 
+# Guests run on the first configured accelerator.
 [
     qemu_toolchain(
         name = os + "_impl",
-        accelerator = accelerator,
+        accelerator = SETTINGS["accelerators"][0],
         emulator = "//:qemu-system-x86_64",
         runtime_files = ["//:firmware"],
     )
-    for os, accelerator in [("linux", "kvm"), ("windows", "whpx")]
+    for os in ["linux", "windows"]
 ]
 
 [

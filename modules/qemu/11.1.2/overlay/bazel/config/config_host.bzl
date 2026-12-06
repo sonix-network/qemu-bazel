@@ -198,6 +198,7 @@ CONFIG_HOST = {
     "CONFIG_SYSCONFDIR": '"/usr/local/etc"',
     "CONFIG_SYSMACROS": True,
     "CONFIG_TASN1": False,
+    "CONFIG_TCG": False,
     "CONFIG_TCG_INTERPRETER": False,
     "CONFIG_TIMERFD": True,
     "CONFIG_TLS_PRIORITY": '"NORMAL"',

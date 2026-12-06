@@ -6,7 +6,7 @@ import subprocess
 import sys
 import unittest
 
-from accelerator import accelerator_available
+from accelerator import accelerator_available, host_accelerators
 from python.runfiles import runfiles
 
 
@@ -15,7 +15,7 @@ class UartTest(unittest.TestCase):
         locations = runfiles.Create()
         manifest = Path(locations.Rlocation(sys.argv[1]))
         accelerator, qemu, firmware, kernel = manifest.read_text(encoding="utf-8").splitlines()
-        self.assertEqual(accelerator, "whpx" if os.name == "nt" else "kvm")
+        self.assertIn(accelerator, host_accelerators())
         bios = Path(locations.Rlocation(firmware + "/bios-256k.bin")).parent
         for rom in ("bios-256k.bin", "pvh.bin", "kvmvapic.bin"):
             self.assertTrue((bios / rom).is_file(), f"missing staged firmware: {rom}")
@@ -30,7 +30,8 @@ class UartTest(unittest.TestCase):
         qemu = subprocess.run(
             [
                 locations.Rlocation(qemu), "-L", str(bios), "-machine", "q35",
-                "-accel", accelerator, "-cpu", "host", "-m", "64M", "-nodefaults",
+                # TCG has no host CPU to pass through.
+                "-accel", accelerator, "-cpu", "max" if accelerator == "tcg" else "host", "-m", "64M", "-nodefaults",
                 "-nic", "none", "-display", "none", "-monitor", "none",
                 "-serial", f"file:{serial}", "-no-reboot",
                 "-device", "isa-debug-exit,iobase=0xf4,iosize=4",

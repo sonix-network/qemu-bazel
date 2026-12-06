@@ -1,5 +1,5 @@
 load("@rules_cc//cc:cc_library.bzl", "cc_library")
-load("//bazel:qemu.bzl", "qemu_package", "qemu_source_set", "qemu_user_source_set")
+load("//bazel:qemu.bzl", "CONFIG_HOST", "qemu_package", "qemu_source_set", "qemu_user_source_set")
 
 # Translated from accel/meson.build.
 
@@ -38,7 +38,7 @@ qemu_user_source_set(
 )
 
 # accel/tcg is only added by Meson for CONFIG_TCG builds.
-qemu_package(subdirs = [
+qemu_package(subdirs = (["tcg"] if CONFIG_HOST["CONFIG_TCG"] else []) + [
     "hvf",
     "whpx",
     "qtest",

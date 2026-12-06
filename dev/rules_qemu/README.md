@@ -7,6 +7,15 @@ Windows/WHPX according to the execution platform. It checks the emulator and
 and `isa-debug-exit` status (85).
 The boot case reports a skip when the accelerator is unavailable.
 
+[`tcg/`](tcg/) depends on this module with QEMU configured for
+`accelerators = ["tcg"]`, so the same test boots its guest under TCG on any
+Linux or Windows x86-64 host:
+
+```sh
+cd tcg
+bazel test --test_output=all //:system_probe_test
+```
+
 From this directory on Linux or Windows x86-64, run:
 
 ```sh

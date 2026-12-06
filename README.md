@@ -128,7 +128,26 @@ The root module can also supply its own `.mak` file as `devices`, choose
 `trace_backends` choices are `simple`, `log`, and `nop` (`nop` must stand alone).
 The accelerator defaults to KVM on Linux and WHPX on Windows. Supply
 `accelerators = ["kvm"]` or `accelerators = ["whpx"]` to require a particular
-accelerator on its supported host. Configuration applies to the whole module.
+accelerator on its supported host. On Linux and Windows, `accelerators` may
+also include `"tcg"`, QEMU's own translator, which needs no hypervisor: for
+example `["kvm", "tcg"]` or `["whpx", "tcg"]` builds both, and guests run on
+the first one listed. The smoke tests named after each configured
+accelerator (`kvm_smoke_test` and `tcg_smoke_test` on Linux, `whpx_smoke_test`
+and `tcg_smoke_test` on Windows) check that QEMU registers exactly the
+configured set. `@qemu//:tcg_boot_test` also runs guest code under TCG: a
+boot sector writes to COM1 and exits through `isa-debug-exit`, with no
+hypervisor needed. `@qemu//:config_host_test` checks the generated
+`config-host.h` against the recorded configure arguments; for example,
+`CONFIG_KVM_TARGETS` is `""` unless KVM is enabled, as in `meson.build`.
+Configuration applies to the whole module.
+
+The developer workspace [`dev/tcg/`](dev/tcg/) adds just
+`qemu.configure(accelerators = ["tcg"])` to `dev/`, on Linux or Windows:
+
+```sh
+cd dev/tcg
+bazel test @qemu//:config_host_test @qemu//:tcg_smoke_test @qemu//:tcg_boot_test
+```
 
 The `minimal` profile resolves the same devices on Linux and Windows. In
 `default`, Windows retains q35, i440FX, Pixman, SLIRP, and simple tracing.
