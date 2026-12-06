@@ -27,6 +27,10 @@ jobs:
       - name: Check registry pins and workspace consistency (Windows)
         run: python -m unittest discover -s dev/tools -v
         if: runner.os == 'Windows'
+      - name: Check the module configuration and KVM registration
+        if: runner.os == 'Linux'
+        working-directory: dev
+        run: bazelisk test --test_output=errors @qemu//bazel/config:host_test @qemu//:config_host_test @qemu//:kvm_smoke_test
       - name: Build and test the UART guest on the native accelerator
         if: runner.os == 'Linux'
         working-directory: example

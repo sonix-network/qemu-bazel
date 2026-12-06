@@ -133,7 +133,10 @@ accelerator on its supported host. On Linux, `accelerators` may also include
 `["kvm", "tcg"]` builds both, and guests run on the first one listed.
 `@qemu//:kvm_smoke_test` and `@qemu//:tcg_smoke_test` each apply when their
 accelerator is configured, and check that QEMU registers exactly the
-configured set. Configuration applies to the whole module.
+configured set. `@qemu//:config_host_test` checks the generated
+`config-host.h` against the recorded configure arguments; for example,
+`CONFIG_KVM_TARGETS` is `""` unless KVM is enabled, as in `meson.build`.
+Configuration applies to the whole module.
 
 The `minimal` profile resolves the same devices on Linux and Windows. In
 `default`, Windows retains q35, i440FX, Pixman, SLIRP, and simple tracing.

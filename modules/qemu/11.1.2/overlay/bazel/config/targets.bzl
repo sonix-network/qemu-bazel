@@ -16,6 +16,7 @@ write <target>-config-target.h / -config-devices.h.
 """
 
 load("//bazel/config:config_host.bzl", "CONFIG_HOST", "CONFIG_HOST_WINDOWS")
+load("//bazel/config:host.bzl", "qemu_kvm_targets")
 load("//bazel/config:options.bzl", "OPTIONS")
 
 # meson.build: disassemblers
@@ -214,9 +215,11 @@ def _qemu_targets_impl(mctx):
     if features == ["profile-default"]:
         features = ["pixman", "slirp"] if profile == "default" else []
     _check_choices("features", features, ["pixman", "slirp"])
+    config_host = CONFIG_HOST_WINDOWS if windows else CONFIG_HOST
     settings = {
         "accelerators": accelerators,
-        "config_host": (CONFIG_HOST_WINDOWS if windows else CONFIG_HOST) | {
+        "config_host": config_host | {
+            "CONFIG_KVM_TARGETS": qemu_kvm_targets(config_host, accelerators),
             "CONFIG_PIXMAN": "pixman" in features,
             "CONFIG_SLIRP": "slirp" in features,
             "CONFIG_TRACE_SIMPLE": "simple" in backends,

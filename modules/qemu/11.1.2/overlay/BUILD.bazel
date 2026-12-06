@@ -510,6 +510,16 @@ _SMOKE_DEVICE_SET = (
     target_compatible_with = _LINUX_X86_64 if accelerator in SETTINGS["accelerators"] else ["@platforms//:incompatible"],
 ) for accelerator in ["kvm", "tcg"]]
 
+# The generated header against the configure command it records.
+py_test(
+    name = "config_host_test",
+    srcs = ["//bazel:config_host_test.py"],
+    main = "config_host_test.py",
+    args = ["$(rlocationpath :config_host_h)", "$(rlocationpath @qemu_targets//:configuration.json)"],
+    data = [":config_host_h", "@qemu_targets//:configuration.json"],
+    deps = ["@rules_python//python/runfiles"],
+)
+
 py_test(
     name = "whpx_smoke_test",
     srcs = ["//bazel:whpx_smoke_test.py"],
