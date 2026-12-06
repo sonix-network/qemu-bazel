@@ -1,14 +1,13 @@
 """Check the source-built tools and boot a bare-metal x86 guest when possible."""
 
 import json
-import os
 from pathlib import Path
 import subprocess
 import sys
 import tempfile
 import unittest
 
-from accelerator import accelerator_available
+from accelerator import accelerator_available, host_accelerators
 from python.runfiles import runfiles
 
 
@@ -28,7 +27,7 @@ class SystemProbe(unittest.TestCase):
         cls.bios = locations.Rlocation(configuration["firmware"] + "/bios-256k.bin")
 
     def test_registration(self):
-        self.assertIn(self.accelerator, ("whpx",) if os.name == "nt" else ("kvm", "tcg"))
+        self.assertIn(self.accelerator, host_accelerators())
         self.assertIn("QEMU emulator version 11.1.2", run(self.emulator, "--version"))
         self.assertIn(self.accelerator, run(self.emulator, "-accel", "help").splitlines()[1:])
         self.assertTrue(Path(self.bios).stat().st_size)

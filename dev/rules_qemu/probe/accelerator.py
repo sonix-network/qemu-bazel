@@ -1,6 +1,15 @@
 """Probe the host hypervisor interface before starting QEMU."""
 
-import ctypes
+import os
+
+
+def host_accelerators():
+    """The accelerators the QEMU toolchain may report on this OS.
+
+    The hypervisor of the host, and TCG, which the module allows beside it on
+    Linux and Windows.
+    """
+    return ("whpx", "tcg") if os.name == "nt" else ("kvm", "tcg")
 
 
 def accelerator_available(accelerator):
@@ -18,6 +27,8 @@ def accelerator_available(accelerator):
 
     if accelerator != "whpx":
         raise ValueError(f"unexpected accelerator: {accelerator}")
+    import ctypes
+
     try:
         platform = ctypes.WinDLL("WinHvPlatform.dll", winmode=0x800)  # LOAD_LIBRARY_SEARCH_SYSTEM32
     except OSError:

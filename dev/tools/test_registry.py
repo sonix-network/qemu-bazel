@@ -78,6 +78,7 @@ class RegistryTest(unittest.TestCase):
             "dev/default/zig-windows-params.patch",
             "dev/tcg/zig-windows-params.patch",
             "dev/rules_qemu/zig-windows-params.patch",
+            "dev/rules_qemu/tcg/zig-windows-params.patch",
             "example/zig-windows-params.patch",
             "modules/qemu/11.1.2/overlay/bazel/presubmit/zig-windows-params.patch",
             "modules/qemu/11.1.2/overlay/bazel/presubmit/default/zig-windows-params.patch",

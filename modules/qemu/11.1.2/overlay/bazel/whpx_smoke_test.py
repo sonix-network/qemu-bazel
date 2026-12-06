@@ -1,4 +1,8 @@
-"""Check QEMU registration without starting a guest."""
+"""Check QEMU registration on Windows without starting a guest.
+
+argv: the emulator, the device set and the configured accelerators,
+comma-separated (whpx, tcg or both).
+"""
 
 import subprocess
 import sys
@@ -9,6 +13,7 @@ from python.runfiles import runfiles
 def main():
     emulator = runfiles.Create().Rlocation(sys.argv[1])
     profile = sys.argv[2]
+    configured = sys.argv[3].split(",")
 
     def output(*args):
         result = subprocess.run(
@@ -19,9 +24,10 @@ def main():
     version = output("--version")
     if not version.startswith("QEMU emulator version 11.1.2"):
         raise AssertionError(version)
+    # QEMU lists the accelerators in hash-table order: compare them as a set.
     accelerators = output("-accel", "help").splitlines()
-    if accelerators[1:] != ["whpx"]:
-        raise AssertionError(accelerators)
+    if sorted(accelerators[1:]) != sorted(configured):
+        raise AssertionError((accelerators, configured))
     if profile != "custom":
         machines = {line.split()[0] for line in output("-machine", "help").splitlines() if line.strip()}
         has_i440fx = "pc" in machines or any(m.startswith("pc-i440fx-") for m in machines)

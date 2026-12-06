@@ -36,6 +36,10 @@ jobs:
         if: runner.os == 'Linux'
         working-directory: dev/tcg
         run: bazelisk test --test_output=all @qemu//:config_host_test @qemu//:tcg_smoke_test @qemu//:tcg_boot_test
+      - name: Check the rules_qemu adapter with TCG
+        if: runner.os == 'Linux'
+        working-directory: dev/rules_qemu/tcg
+        run: bazelisk test --test_output=all //:system_probe_test
       - name: Build and test the UART guest on the native accelerator
         if: runner.os == 'Linux'
         working-directory: example
@@ -71,3 +75,22 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           $runtime = Join-Path $installBase 'embedded_tools/jdk/bin'
           bazelisk test --test_strategy=standalone --test_output=all "--test_env=PATH=$runtime" //:x86_64_uart_test
+      # TCG needs no hypervisor, so the TCG-only workspace boots a guest here too.
+      - name: Test the TCG configuration and run guest code under TCG (Windows)
+        if: runner.os == 'Windows'
+        working-directory: dev/tcg
+        shell: pwsh
+        run: |
+          $installBase = bazelisk info install_base | Select-Object -Last 1
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $runtime = Join-Path $installBase 'embedded_tools/jdk/bin'
+          bazelisk test --test_output=all "--test_env=PATH=$runtime" @qemu//:config_host_test @qemu//:tcg_smoke_test @qemu//:tcg_boot_test
+      - name: Check the rules_qemu adapter with TCG (Windows)
+        if: runner.os == 'Windows'
+        working-directory: dev/rules_qemu/tcg
+        shell: pwsh
+        run: |
+          $installBase = bazelisk info install_base | Select-Object -Last 1
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $runtime = Join-Path $installBase 'embedded_tools/jdk/bin'
+          bazelisk test --test_output=all "--test_env=PATH=$runtime" //:system_probe_test

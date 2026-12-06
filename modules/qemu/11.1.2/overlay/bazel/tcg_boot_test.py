@@ -42,7 +42,8 @@ def main():
                 "-nic", "none", "-device", "isa-debug-exit,iobase=0xf4,iosize=0x4",
                 "-drive", f"file={disk},format=raw", "-boot", "c",
             ],
-            env={"LC_ALL": "C"},
+            # The Windows crypto provider needs SystemRoot during startup.
+            env={"LC_ALL": "C"} | ({"SystemRoot": os.environ["SystemRoot"]} if os.name == "nt" else {}),
             stdout=subprocess.DEVNULL,
             stderr=subprocess.PIPE,
             timeout=120,

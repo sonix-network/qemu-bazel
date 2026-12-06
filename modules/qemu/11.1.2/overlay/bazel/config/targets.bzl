@@ -202,9 +202,9 @@ def _qemu_targets_impl(mctx):
     if tag and tag.device_mode:
         default_devices = tag.device_mode == "defconfig"
     accelerators = tag.accelerators if tag and tag.accelerators else [accelerator]
-    # meson.build: TCG runs on every supported host CPU; the Windows build
-    # here is WHPX-only.
-    _check_choices("accelerators", accelerators, [accelerator] + ([] if windows else ["tcg"]))
+    # meson.build: TCG runs on every supported host CPU, beside KVM on Linux
+    # and WHPX on Windows (tcg/region.c allocates its buffer with VirtualAlloc).
+    _check_choices("accelerators", accelerators, [accelerator, "tcg"])
     backends = tag.trace_backends if tag else ["profile-default"]
     if backends == ["profile-default"]:
         backends = ["simple"] if profile == "default" else ["nop"]

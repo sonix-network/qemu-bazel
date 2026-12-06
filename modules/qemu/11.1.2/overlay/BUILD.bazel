@@ -508,7 +508,7 @@ _SMOKE_DEVICE_SET = (
     args = ["$(rootpath :qemu-system-x86_64)", _SMOKE_DEVICE_SET, "$(rootpath :firmware)", ",".join(SETTINGS["accelerators"])],
     data = [":firmware", ":qemu-system-x86_64"],
     target_compatible_with = _LINUX_X86_64 if accelerator in SETTINGS["accelerators"] else ["@platforms//:incompatible"],
-) for accelerator in ["kvm", "tcg"]]
+) for accelerator in ["kvm", "tcg"] if not CONFIG_HOST["CONFIG_WIN32"]]
 
 # Executes guest code under TCG; needs no hypervisor.
 py_test(
@@ -517,7 +517,7 @@ py_test(
     main = "tcg_boot_test.py",
     args = ["$(rlocationpath :qemu-system-x86_64)", "$(rlocationpath :firmware)"],
     data = [":firmware", ":qemu-system-x86_64"],
-    target_compatible_with = _LINUX_X86_64 if "tcg" in SETTINGS["accelerators"] else ["@platforms//:incompatible"],
+    target_compatible_with = _NATIVE_X86_64 if "tcg" in SETTINGS["accelerators"] else ["@platforms//:incompatible"],
     deps = ["@rules_python//python/runfiles"],
 )
 
@@ -531,18 +531,19 @@ py_test(
     deps = ["@rules_python//python/runfiles"],
 )
 
-py_test(
-    name = "whpx_smoke_test",
+# The Windows registration smoke tests, one per configured accelerator.
+[py_test(
+    name = accelerator + "_smoke_test",
     srcs = ["//bazel:whpx_smoke_test.py"],
     main = "whpx_smoke_test.py",
-    args = ["$(rlocationpath :qemu-system-x86_64)", _SMOKE_DEVICE_SET],
+    args = ["$(rlocationpath :qemu-system-x86_64)", _SMOKE_DEVICE_SET, ",".join(SETTINGS["accelerators"])],
     data = [":qemu-system-x86_64"],
     deps = ["@rules_python//python/runfiles"],
     target_compatible_with = [
         "@platforms//cpu:x86_64",
         "@platforms//os:windows",
-    ],
-)
+    ] if accelerator in SETTINGS["accelerators"] else ["@platforms//:incompatible"],
+) for accelerator in ["whpx", "tcg"] if CONFIG_HOST["CONFIG_WIN32"]]
 
 # Linux-user links libuser and its ABI-specific objects, not the system tree.
 [cc_binary(
