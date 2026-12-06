@@ -30,6 +30,7 @@ bcr_test_module:
         - "@qemu//:qemu-img"
       test_targets:
         - "@qemu//:kvm_smoke_test"
+        - "@qemu//bazel/config:host_test"
     linux_x86_64_default:
       <<: *linux_x86_64
       name: Linux x86_64 static musl KVM QEMU smoke test (upstream devices)

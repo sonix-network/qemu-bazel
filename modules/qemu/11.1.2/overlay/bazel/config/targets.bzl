@@ -16,7 +16,7 @@ write <target>-config-target.h / -config-devices.h.
 """
 
 load("//bazel/config:config_host.bzl", "CONFIG_HOST", "CONFIG_HOST_LINUX_AARCH64", "CONFIG_HOST_WINDOWS")
-load("//bazel/config:host.bzl", "qemu_kvm_targets")
+load("//bazel/config:host.bzl", "qemu_accelerators", "qemu_host_cpu", "qemu_kvm_targets")
 load("//bazel/config:options.bzl", "OPTIONS")
 
 # meson.build: disassemblers
@@ -39,14 +39,6 @@ _DISASSEMBLERS = {
     "sparc": ["CONFIG_SPARC_DIS"],
     "xtensa": ["CONFIG_XTENSA_DIS"],
     "loongarch": ["CONFIG_LOONGARCH_DIS"],
-}
-
-# Host CPUs the build supports, by the JVM os.arch Bazel reports.
-_HOST_CPUS = {
-    "aarch64": "aarch64",
-    "amd64": "x86_64",
-    "arm64": "aarch64",
-    "x86_64": "x86_64",
 }
 
 # meson.build: host_kconfig, as far as this build supports the features.
@@ -190,18 +182,11 @@ def _qemu_targets_impl(mctx):
     host_runtime = mctx.path(Label("@python_3_12_host//:BUILD.bazel")).dirname
     python = host_runtime.get_child("python.exe" if windows else "python")
 
-    # The CPU the emulator runs on: QEMU_HOST_CPU (as configure's --cpu) for
-    # a cross build with a matching --platforms, or else the Bazel host's.
-    # Other hosts keep the x86_64 configuration, whose targets they skip.
-    host_cpu = mctx.getenv("QEMU_HOST_CPU")
-    if host_cpu and (host_cpu not in ("aarch64", "x86_64") or (windows and host_cpu != "x86_64")):
-        fail("unsupported QEMU_HOST_CPU {} on {}".format(host_cpu, mctx.os.name))
+    requested_cpu = mctx.getenv("QEMU_HOST_CPU")
+    host_cpu = qemu_host_cpu(mctx.os.name, mctx.os.arch, requested_cpu)
     if not host_cpu:
-        host_cpu = "x86_64" if windows else _HOST_CPUS.get(mctx.os.arch, "x86_64")
-
-    # meson.build: KVM only for the targets of the host CPU (kvm_targets), so
-    # an aarch64 host runs x86_64-softmmu with TCG.
-    accelerator = "whpx" if windows else "kvm" if host_cpu == "x86_64" else "tcg"
+        fail("unsupported QEMU_HOST_CPU {} on {}".format(requested_cpu, mctx.os.name))
+    accelerator, accelerator_choices = qemu_accelerators(windows, host_cpu)
     tags = []
     for mod in mctx.modules:
         if mod.tags.configure and not mod.is_root:
@@ -220,10 +205,7 @@ def _qemu_targets_impl(mctx):
     if tag and tag.device_mode:
         default_devices = tag.device_mode == "defconfig"
     accelerators = tag.accelerators if tag and tag.accelerators else [accelerator]
-    # meson.build: TCG runs on every supported host CPU, beside KVM on Linux
-    # x86_64 and WHPX on Windows (tcg/region.c allocates its buffer with
-    # VirtualAlloc). KVM is only for the host CPU's targets (kvm_targets).
-    _check_choices("accelerators", accelerators, [accelerator, "tcg"] if windows else ["kvm", "tcg"] if accelerator == "kvm" else ["tcg"])
+    _check_choices("accelerators", accelerators, accelerator_choices)
     backends = tag.trace_backends if tag else ["profile-default"]
     if backends == ["profile-default"]:
         backends = ["simple"] if profile == "default" else ["nop"]

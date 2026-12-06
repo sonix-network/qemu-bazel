@@ -78,7 +78,10 @@ done
 To cross-compile from Linux x86-64, add `--config=linux_aarch64`. It selects
 the `linux_aarch64_musl` platform and sets
 `--repo_env=QEMU_HOST_CPU=aarch64`, configure's `--cpu`, because the module
-extension otherwise configures the CPU of the machine running Bazel. A
+extension otherwise configures the CPU of the machine running Bazel. Only a
+Linux host selects its own CPU. Other hosts, including macOS on Apple
+silicon, keep the x86-64 configuration as before;
+`@qemu//bazel/config:host_test` covers these choices. A
 consumer cross-compiling from x86-64 passes the same two settings. Running the
 smoke test from x86-64 requires an aarch64 user-mode emulator registered with
 `binfmt_misc`, such as Debian's or Ubuntu's `qemu-user-static`.
