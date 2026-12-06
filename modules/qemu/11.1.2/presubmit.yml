@@ -37,7 +37,7 @@ bcr_test_module:
       name: Linux x86_64 static musl KVM QEMU smoke test (upstream devices)
       working_directory: default
     linux_aarch64_minimal: &linux_aarch64
-      name: Linux aarch64 static musl TCG QEMU build, cross-compiled (q35 only)
+      name: Linux aarch64 static musl KVM QEMU build, cross-compiled (virt only)
       platform: ubuntu2404
       bazel: ${{ bazel }}
       build_flags:
@@ -47,13 +47,14 @@ bcr_test_module:
         - --incompatible_strict_action_env
         - --action_env=PATH=/nonexistent
         - --host_action_env=PATH=/nonexistent
+      # The Linux aarch64 default is KVM for aarch64-softmmu.
       build_targets:
-        - "@qemu//:qemu-system-x86_64"
-        - "@qemu//:qemu-system-x86_64_info"
+        - "@qemu//:qemu-system-aarch64"
+        - "@qemu//:qemu-system-aarch64_info"
         - "@qemu//:qemu-img"
     linux_aarch64_default:
       <<: *linux_aarch64
-      name: Linux aarch64 static musl TCG QEMU build, cross-compiled (upstream devices)
+      name: Linux aarch64 static musl KVM QEMU build, cross-compiled (upstream devices)
       working_directory: default
     windows_x86_64_minimal: &windows_x86_64
       name: Windows x86_64 WHPX QEMU build only (q35 only)

@@ -18,6 +18,9 @@ bazel_dep(name = "rules_shell", version = "0.10.0")
 # The .bcr revisions supply the musl config and shell-free generators;
 # .bcr.3 runs the GLib visibility-macro generator on the exec interpreter.
 bazel_dep(name = "glib", version = "2.84.4.bcr.3")
+
+# libfdt, for targets with TARGET_NEED_FDT (aarch64-softmmu).
+bazel_dep(name = "dtc", version = "1.7.2.bcr.2")
 bazel_dep(name = "libslirp", version = "4.9.5")
 bazel_dep(name = "pcre2", version = "10.49.bcr.1")
 bazel_dep(name = "pixman", version = "0.46.4")
