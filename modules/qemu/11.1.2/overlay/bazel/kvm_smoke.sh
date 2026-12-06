@@ -1,5 +1,6 @@
 #!/bin/sh
 # Registration smoke test. No commands open /dev/kvm or look up tools on PATH.
+# $4 is the configured accelerators, comma-separated.
 set -eu
 export LC_ALL=C
 qemu=./$1
@@ -19,11 +20,32 @@ case "$version" in
     *) printf 'Unexpected version: %s\n' "$version" >&2; exit 1 ;;
 esac
 accelerators=$("$qemu" -accel help)
-case "$accelerators" in
-    'Accelerators supported in QEMU binary:
-kvm') ;;
-    *) printf 'Unexpected accelerators: %s\n' "$accelerators" >&2; exit 1 ;;
-esac
+# QEMU lists the accelerators in hash-table order: compare them as a set.
+listed=0
+header=
+while read -r name; do
+    if [ -z "$header" ]; then
+        header=$name
+        continue
+    fi
+    case ",$4," in
+        *",$name,"*) listed=$((listed + 1)) ;;
+        *) listed=-1; break ;;
+    esac
+done <<EOF
+$accelerators
+EOF
+configured=0
+old_ifs=$IFS
+IFS=,
+for name in $4; do
+    configured=$((configured + 1))
+done
+IFS=$old_ifs
+if [ "$header" != 'Accelerators supported in QEMU binary:' ] || [ "$listed" != "$configured" ]; then
+    printf 'Expected accelerators %s; got:\n%s\n' "$4" "$accelerators" >&2
+    exit 1
+fi
 
 check_help() {
     output=$("$qemu" "$1" help)

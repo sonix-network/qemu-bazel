@@ -16,7 +16,7 @@ def _impl(ctx):
 qemu_toolchain = rule(
     implementation = _impl,
     attrs = {
-        "accelerator": attr.string(mandatory = True, values = ["kvm", "whpx"]),
+        "accelerator": attr.string(mandatory = True, values = ["kvm", "tcg", "whpx"]),
         "emulator": attr.label(cfg = "exec", executable = True, mandatory = True),
         "runtime_files": attr.label_list(allow_files = True),
     },

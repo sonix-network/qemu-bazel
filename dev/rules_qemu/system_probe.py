@@ -28,9 +28,9 @@ class SystemProbe(unittest.TestCase):
         cls.bios = locations.Rlocation(configuration["firmware"] + "/bios-256k.bin")
 
     def test_registration(self):
-        self.assertEqual(self.accelerator, "whpx" if os.name == "nt" else "kvm")
+        self.assertIn(self.accelerator, ("whpx",) if os.name == "nt" else ("kvm", "tcg"))
         self.assertIn("QEMU emulator version 11.1.2", run(self.emulator, "--version"))
-        self.assertEqual(run(self.emulator, "-accel", "help").splitlines()[1:], [self.accelerator])
+        self.assertIn(self.accelerator, run(self.emulator, "-accel", "help").splitlines()[1:])
         self.assertTrue(Path(self.bios).stat().st_size)
         self.assertIn("qemu-img version 11.1.2", run(self.image_tool, "--version"))
         with tempfile.TemporaryDirectory() as directory:

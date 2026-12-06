@@ -128,7 +128,12 @@ The root module can also supply its own `.mak` file as `devices`, choose
 `trace_backends` choices are `simple`, `log`, and `nop` (`nop` must stand alone).
 The accelerator defaults to KVM on Linux and WHPX on Windows. Supply
 `accelerators = ["kvm"]` or `accelerators = ["whpx"]` to require a particular
-accelerator on its supported host. Configuration applies to the whole module.
+accelerator on its supported host. On Linux, `accelerators` may also include
+`"tcg"`, QEMU's own translator, which needs no hypervisor: for example
+`["kvm", "tcg"]` builds both, and guests run on the first one listed.
+`@qemu//:kvm_smoke_test` and `@qemu//:tcg_smoke_test` each apply when their
+accelerator is configured, and check that QEMU registers exactly the
+configured set. Configuration applies to the whole module.
 
 The `minimal` profile resolves the same devices on Linux and Windows. In
 `default`, Windows retains q35, i440FX, Pixman, SLIRP, and simple tracing.

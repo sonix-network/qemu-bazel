@@ -437,6 +437,7 @@ qemu_package(subdirs = [
     "net",
     "replay",
     "stats",
+] + (["tcg"] if CONFIG_HOST["CONFIG_TCG"] else []) + [
     "fpu",
     "plugins",
     "ebpf",
@@ -501,13 +502,13 @@ _SMOKE_DEVICE_SET = (
     "custom"
 )
 
-sh_test(
-    name = "kvm_smoke_test",
+[sh_test(
+    name = accelerator + "_smoke_test",
     srcs = [":kvm_smoke_script"],
-    args = ["$(rootpath :qemu-system-x86_64)", _SMOKE_DEVICE_SET, "$(rootpath :firmware)"],
+    args = ["$(rootpath :qemu-system-x86_64)", _SMOKE_DEVICE_SET, "$(rootpath :firmware)", ",".join(SETTINGS["accelerators"])],
     data = [":firmware", ":qemu-system-x86_64"],
-    target_compatible_with = _LINUX_X86_64,
-)
+    target_compatible_with = _LINUX_X86_64 if accelerator in SETTINGS["accelerators"] else ["@platforms//:incompatible"],
+) for accelerator in ["kvm", "tcg"]]
 
 py_test(
     name = "whpx_smoke_test",

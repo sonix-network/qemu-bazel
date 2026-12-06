@@ -4,6 +4,9 @@ import ctypes
 
 
 def accelerator_available(accelerator):
+    # TCG translates guest code in QEMU itself.
+    if accelerator == "tcg":
+        return True
     if accelerator == "kvm":
         import fcntl
 
