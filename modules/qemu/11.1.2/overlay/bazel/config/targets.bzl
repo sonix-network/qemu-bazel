@@ -224,7 +224,9 @@ def _qemu_targets_impl(mctx):
             "CONFIG_SLIRP": "slirp" in features,
             "CONFIG_TRACE_SIMPLE": "simple" in backends,
             "CONFIG_TRACE_LOG": "log" in backends,
-            "CONFIG_TCG": "tcg" in accelerators,
+            # meson.build sets 1, as <target>-config-target.h does; a bare
+            # #define would be redefined there.
+            "CONFIG_TCG": 1 if "tcg" in accelerators else False,
         },
         "default_devices": default_devices,
         "device_set": str(tag.devices) if tag and tag.devices else devmak,

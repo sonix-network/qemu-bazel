@@ -30,10 +30,12 @@ def main():
     elif match[1] != '""':
         raise AssertionError(f"KVM is disabled but CONFIG_KVM_TARGETS is {match[1]}")
 
-    # CONFIG_TCG follows --enable-tcg, as meson.build's have_tcg.
-    tcg = re.search(r"^#define CONFIG_TCG\b", header, re.MULTILINE) is not None
-    if tcg != ("--enable-tcg" in args):
-        raise AssertionError(f"CONFIG_TCG is {'defined' if tcg else 'undefined'} for {args}")
+    # CONFIG_TCG follows --enable-tcg, as meson.build's have_tcg, and is 1
+    # like the per-target header's, which would otherwise redefine it.
+    defines = re.findall(r"^#define CONFIG_TCG\b(.*)$", header, re.MULTILINE)
+    expected = [" 1"] if "--enable-tcg" in args else []
+    if defines != expected:
+        raise AssertionError(f"CONFIG_TCG is defined as {defines} for {args}")
 
 
 if __name__ == "__main__":
