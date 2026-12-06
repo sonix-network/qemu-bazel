@@ -1,7 +1,7 @@
 {
     "integrity": "sha256-cxtWgeS7GL4xMjFXm479ApbFsBX6NtxTOHS2ObqDgBY=",
     "overlay": {
-        "BUILD.bazel": "sha256-jyRYMjkrYCj7rk5rElz3RqJqto1R8Nbh2mvzbTAxeA4=",
+        "BUILD.bazel": "sha256-0JkF2N1PL+Nx6KllQledAwe/128Dq9CjpTRz+i+u1hI=",
         "accel/BUILD.bazel": "sha256-S93ffM7AifH5OJ624IaytsM4yTWrhVkqjXZBbly9gFg=",
         "accel/hvf/BUILD.bazel": "sha256-jS1D+eSxfrI2O+p4AkBsh67EK+may3g2UgnpZ0S4ndw=",
         "accel/kvm/BUILD.bazel": "sha256-mN9CW+p7fXCyHoHBiXOxMkAreUadVhdPAmq7imnOX0c=",
@@ -206,7 +206,7 @@
         "tcg/BUILD.bazel": "sha256-C9E6OR15CY+u9Zpd/v2XPxvtp0hcp+82lwEZKwXlM+0=",
         "tcg/aarch64/BUILD.bazel": "sha256-xRqgs8H7o8Ad5uYPVrxTmPSXxs7GqbnmIBzMkr7o6qM=",
         "tcg/x86_64/BUILD.bazel": "sha256-xRqgs8H7o8Ad5uYPVrxTmPSXxs7GqbnmIBzMkr7o6qM=",
-        "toolchain/BUILD.bazel": "sha256-lEowcHg2PFns+Eit1PA3+ZFUku5MBCdKEhB7J2PraD8=",
+        "toolchain/BUILD.bazel": "sha256-WRt+ffZsf6XjL+Tp18XOo9IGQ6usbMtvAQ/TPxY6vG0=",
         "toolchain/qemu_toolchain.bzl": "sha256-/GghsARWpqMwms20+QLAUhx87ZXZAH9YT78FUP57D+U=",
         "tools/qemu-vnc/BUILD.bazel": "sha256-jS1D+eSxfrI2O+p4AkBsh67EK+may3g2UgnpZ0S4ndw=",
         "trace/BUILD.bazel": "sha256-L4SUSxQVaG130eOUSk0Cvs/wgM1iecgJYZXiKC9zcfU=",

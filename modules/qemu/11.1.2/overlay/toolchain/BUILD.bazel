@@ -1,4 +1,5 @@
 load("@qemu_targets//:settings.bzl", "SETTINGS")
+load("@qemu_targets//:targets.bzl", "TARGETS")
 load(":qemu_toolchain.bzl", "qemu_toolchain")
 
 toolchain_type(
@@ -11,7 +12,7 @@ toolchain_type(
     qemu_toolchain(
         name = os + "_impl",
         accelerator = SETTINGS["accelerators"][0],
-        emulator = "//:qemu-system-x86_64",
+        emulator = "//:qemu-system-" + [c["TARGET_NAME"] for t, c in TARGETS.items() if t.endswith("-softmmu")][0],
         runtime_files = ["//:firmware"],
     )
     for os in ["linux", "windows"]

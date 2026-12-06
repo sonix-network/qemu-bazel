@@ -84,14 +84,22 @@ _ROM_BY_DEVICE = {
 }
 
 _PC_BOOT_ROMS = ["bios-256k.bin", "bios.bin", "kvmvapic.bin", "linuxboot_dma.bin", "multiboot_dma.bin", "pvh.bin"]
-_X86_CONFIG = TARGETS["x86_64-softmmu"]
 
+# The configured system emulator: x86_64-softmmu, or aarch64-softmmu for KVM
+# on an aarch64 host (bazel/config/host.bzl).
+_SYSTEM_TARGET = [t for t in TARGETS if t.endswith("-softmmu")][0]
+_SYSTEM_CONFIG = TARGETS[_SYSTEM_TARGET]
+_EMULATOR = "qemu-system-" + _SYSTEM_CONFIG["TARGET_NAME"]
+_PC = _SYSTEM_CONFIG["TARGET_BASE_ARCH"] == "i386"
+
+# The PC firmware applies to x86 targets; the arm virt machine boots
+# -kernel images directly, and the device ROMs follow the Kconfig symbols.
 python_gen(
     name = "firmware",
-    srcs = ["pc-bios/" + rom for rom in _PC_BOOT_ROMS + [
+    srcs = ["pc-bios/" + rom for rom in (_PC_BOOT_ROMS if _PC else []) + [
         rom
         for device, roms in _ROM_BY_DEVICE.items()
-        if _X86_CONFIG.get("CONFIG_" + device) == "y"
+        if _SYSTEM_CONFIG.get("CONFIG_" + device) == "y"
         for rom in roms
     ]],
     arguments = ["{out}", "{inputs}"],
@@ -482,8 +490,8 @@ qemu_package(subdirs = [
 ) for target, config in TARGETS.items() if target.endswith("-softmmu")]
 
 qemu_build_info(
-    name = "qemu-system-x86_64_info",
-    binary = ":qemu-system-x86_64",
+    name = _EMULATOR + "_info",
+    binary = ":" + _EMULATOR,
     target_compatible_with = _LINUX_HOST,
     visibility = ["//visibility:public"],
 )
@@ -506,9 +514,10 @@ _SMOKE_DEVICE_SET = (
 [sh_test(
     name = accelerator + "_smoke_test",
     srcs = [":kvm_smoke_script"],
-    args = ["$(rootpath :qemu-system-x86_64)", _SMOKE_DEVICE_SET, "$(rootpath :firmware)", ",".join(SETTINGS["accelerators"])],
-    data = [":firmware", ":qemu-system-x86_64"],
-    target_compatible_with = _LINUX_HOST if accelerator in SETTINGS["accelerators"] else ["@platforms//:incompatible"],
+    args = ["$(rootpath :{})".format(_EMULATOR), _SMOKE_DEVICE_SET, "$(rootpath :firmware)", ",".join(SETTINGS["accelerators"])],
+    data = [":firmware", ":" + _EMULATOR],
+    # The script checks the PC machines and firmware.
+    target_compatible_with = _LINUX_HOST if _PC and accelerator in SETTINGS["accelerators"] else ["@platforms//:incompatible"],
 ) for accelerator in ["kvm", "tcg"] if not CONFIG_HOST["CONFIG_WIN32"]]
 
 # Executes guest code under TCG; needs no hypervisor.
@@ -516,9 +525,9 @@ py_test(
     name = "tcg_boot_test",
     srcs = ["//bazel:tcg_boot_test.py"],
     main = "tcg_boot_test.py",
-    args = ["$(rlocationpath :qemu-system-x86_64)", "$(rlocationpath :firmware)"],
-    data = [":firmware", ":qemu-system-x86_64"],
-    target_compatible_with = _NATIVE_HOST if "tcg" in SETTINGS["accelerators"] else ["@platforms//:incompatible"],
+    args = ["$(rlocationpath :{})".format(_EMULATOR), "$(rlocationpath :firmware)"],
+    data = [":firmware", ":" + _EMULATOR],
+    target_compatible_with = _NATIVE_HOST if _PC and "tcg" in SETTINGS["accelerators"] else ["@platforms//:incompatible"],
     deps = ["@rules_python//python/runfiles"],
 )
 
@@ -537,8 +546,8 @@ py_test(
     name = accelerator + "_smoke_test",
     srcs = ["//bazel:whpx_smoke_test.py"],
     main = "whpx_smoke_test.py",
-    args = ["$(rlocationpath :qemu-system-x86_64)", _SMOKE_DEVICE_SET, ",".join(SETTINGS["accelerators"])],
-    data = [":qemu-system-x86_64"],
+    args = ["$(rlocationpath :{})".format(_EMULATOR), _SMOKE_DEVICE_SET, ",".join(SETTINGS["accelerators"])],
+    data = [":" + _EMULATOR],
     deps = ["@rules_python//python/runfiles"],
     target_compatible_with = [
         "@platforms//cpu:x86_64",
