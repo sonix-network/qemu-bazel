@@ -1,7 +1,7 @@
 {
     "integrity": "sha256-cxtWgeS7GL4xMjFXm479ApbFsBX6NtxTOHS2ObqDgBY=",
     "overlay": {
-        "BUILD.bazel": "sha256-QCibEupLR4W6qZpfblov7n6F89SNxzv6NhzaLUnyOAM=",
+        "BUILD.bazel": "sha256-p0Kow5SqRX37hNaBFIpMD2o24cuubVL1aocHPkNIhbc=",
         "accel/BUILD.bazel": "sha256-S93ffM7AifH5OJ624IaytsM4yTWrhVkqjXZBbly9gFg=",
         "accel/hvf/BUILD.bazel": "sha256-jS1D+eSxfrI2O+p4AkBsh67EK+may3g2UgnpZ0S4ndw=",
         "accel/kvm/BUILD.bazel": "sha256-mN9CW+p7fXCyHoHBiXOxMkAreUadVhdPAmq7imnOX0c=",
@@ -16,7 +16,7 @@
         "authz/BUILD.bazel": "sha256-VRFVE26R6mjeXyWHeMQWKzaIuL5t6CW0ww3KfjO5VrY=",
         "backends/BUILD.bazel": "sha256-aRj3GhaM+/Ow0Lcby+uhy+tgOJQn2QtMh4nohh1K+mk=",
         "backends/tpm/BUILD.bazel": "sha256-jS1D+eSxfrI2O+p4AkBsh67EK+may3g2UgnpZ0S4ndw=",
-        "bazel/BUILD.bazel": "sha256-ipAv+/CzTVTJ3O/R3AcSQDsGqlTObEtGkp1E/zDreU8=",
+        "bazel/BUILD.bazel": "sha256-s7st3KGRrTv0tyXFmwNXfxGs8TBIHu1pZGB8KD3a/WI=",
         "bazel/build_manifest.py": "sha256-9ZrpHrw97JDZMfbG+XjRZyKy1d4gcziQaMr6APzwPSs=",
         "bazel/capture_stdout.py": "sha256-RUUdXhUk3K6GySb5XzhjVmNIA+EYa08WpGgzI17vAR4=",
         "bazel/config/BUILD.bazel": "sha256-Ce2DsmYeJE8Mp6OYI4Lgez1t+NkbKacz/VFH1SSQdoc=",
@@ -43,6 +43,7 @@
         "bazel/qemu.bzl": "sha256-+dCWZtwWvaHCzzaDoep+zc/p8HhGLVwSLfBmfpuaFQE=",
         "bazel/source_provenance.json": "sha256-qw70Qr2m4q0VgPqaXTrn6A4eVN+KhUJUdVrSovBgrw4=",
         "bazel/system_headers.bzl": "sha256-PxM29U0iCbPPSv89dCUV7dFJeoQp72G0Y8fBgzVQ12M=",
+        "bazel/tcg_boot_test.py": "sha256-m5M5c/8HgwUHw1dhoNeLDkp/RbmCWfasi3/2SIbUhfY=",
         "bazel/tools/fix_includes.py": "sha256-d4RUO4re9xMch/SboqieVWPYzsCkwjRhyz1g8F2GBwk=",
         "bazel/tools/meson2bazel.py": "sha256-vRbQDWGfmZSEDueZq8+m2nUAm0w8SzS+XGSkSseddXQ=",
         "bazel/tools/translate_tree.py": "sha256-eRtUEg18pSHpsR+5rsXRa3ec3qEFmgvq8Fi23HsYylI=",

@@ -510,6 +510,17 @@ _SMOKE_DEVICE_SET = (
     target_compatible_with = _LINUX_X86_64 if accelerator in SETTINGS["accelerators"] else ["@platforms//:incompatible"],
 ) for accelerator in ["kvm", "tcg"]]
 
+# Executes guest code under TCG; needs no hypervisor.
+py_test(
+    name = "tcg_boot_test",
+    srcs = ["//bazel:tcg_boot_test.py"],
+    main = "tcg_boot_test.py",
+    args = ["$(rlocationpath :qemu-system-x86_64)", "$(rlocationpath :firmware)"],
+    data = [":firmware", ":qemu-system-x86_64"],
+    target_compatible_with = _LINUX_X86_64 if "tcg" in SETTINGS["accelerators"] else ["@platforms//:incompatible"],
+    deps = ["@rules_python//python/runfiles"],
+)
+
 # The generated header against the configure command it records.
 py_test(
     name = "config_host_test",

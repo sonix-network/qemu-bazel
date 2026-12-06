@@ -48,6 +48,16 @@ class RegistryTest(unittest.TestCase):
                          + '\nqemu = use_extension("@qemu//bazel/config:targets.bzl", "qemu_targets")\n'
                          'qemu.configure(profile = "default")\n')
 
+    def test_tcg_workspace_only_adds_the_accelerator_tag(self):
+        dev = ROOT / "dev"
+        for name in ("BUILD.bazel", ".bazelversion", "zig-windows-params.patch"):
+            self.assertEqual((dev / "tcg" / name).read_bytes(), (dev / name).read_bytes())
+        self.assertEqual((dev / "tcg/.bazelrc").read_bytes(), (dev / "default/.bazelrc").read_bytes())
+        self.assertEqual((dev / "tcg/MODULE.bazel").read_text(),
+                         (dev / "MODULE.bazel").read_text()
+                         + '\nqemu = use_extension("@qemu//bazel/config:targets.bzl", "qemu_targets")\n'
+                         'qemu.configure(accelerators = ["tcg"])\n')
+
     def test_presubmit_workspaces_use_the_same_toolchains_and_profiles(self):
         for subdir, override in [(".", "../.."), ("default", "../../..")]:
             with self.subTest(workspace=subdir):
@@ -66,6 +76,7 @@ class RegistryTest(unittest.TestCase):
         expected = (ROOT / "dev/zig-windows-params.patch").read_bytes()
         for rel in (
             "dev/default/zig-windows-params.patch",
+            "dev/tcg/zig-windows-params.patch",
             "dev/rules_qemu/zig-windows-params.patch",
             "example/zig-windows-params.patch",
             "modules/qemu/11.1.2/overlay/bazel/presubmit/zig-windows-params.patch",

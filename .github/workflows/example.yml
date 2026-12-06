@@ -31,6 +31,11 @@ jobs:
         if: runner.os == 'Linux'
         working-directory: dev
         run: bazelisk test --test_output=errors @qemu//bazel/config:host_test @qemu//:config_host_test @qemu//:kvm_smoke_test
+      # TCG needs no /dev/kvm, so the TCG-only workspace boots a guest on any runner.
+      - name: Test the TCG configuration and run guest code under TCG
+        if: runner.os == 'Linux'
+        working-directory: dev/tcg
+        run: bazelisk test --test_output=all @qemu//:config_host_test @qemu//:tcg_smoke_test @qemu//:tcg_boot_test
       - name: Build and test the UART guest on the native accelerator
         if: runner.os == 'Linux'
         working-directory: example
