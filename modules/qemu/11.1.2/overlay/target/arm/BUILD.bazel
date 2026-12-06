@@ -1,14 +1,117 @@
-# Placeholder until this directory is built with Bazel.
 load("@rules_cc//cc:cc_library.bzl", "cc_library")
-load("//bazel:qemu.bzl", "qemu_package")
+load("//bazel:qemu.bzl", "qemu_package", "qemu_target_source_set", "when")
+
+# Translated from target/arm/meson.build. This build has no ARM TCG frontend
+# (bazel/config/host.bzl), so subdir('tcg') is never added; the user-mode
+# source sets are omitted with linux-user.
 
 exports_files(["trace-events"], visibility = ["//:__subpackages__"])
 
-# Target-agnostic declarations also used by the generic OVMF log reader.
+# Target-agnostic declarations, without target_inc: the generic OVMF log
+# reader and hw/arm/virt.h users outside the target code include them.
 cc_library(
-    name = "headers",
+    name = "cpu_qom",
     hdrs = ["cpu-qom.h"],
-    visibility = ["//hw/uefi:__pkg__"],
+    visibility = [
+        "//hw/pci-host:__pkg__",
+        "//hw/uefi:__pkg__",
+    ],
 )
 
-qemu_package()
+cc_library(
+    name = "headers",
+    hdrs = glob(["*.h"]),
+    # meson.build: target_inc, on every per-target compile line
+    includes = ["."],
+    textual_hdrs = glob(["*.inc"]),
+    visibility = ["//:__subpackages__"],
+    deps = [
+        "//target/arm/hvf:headers",
+        "//target/arm/tcg:headers",
+    ],
+)
+
+qemu_target_source_set(
+    name = "arm_ss",
+    arch = "arm",
+    visibility = ["//:__subpackages__"],
+    when = [when("TARGET_AARCH64", ["cpu64.c"])],
+    deps = [":headers"],
+)
+
+qemu_target_source_set(
+    name = "arm_common_ss",
+    srcs = ["mmuidx.c"],
+    arch = "arm",
+    kind = "common_arch",
+    mode = "both",
+    visibility = ["//:__subpackages__"],
+    deps = [":headers"],
+)
+
+# arm_common_system_ss, with arm_common_user_system_ss added to it.
+qemu_target_source_set(
+    name = "arm_common_system_ss",
+    srcs = [
+        "gdbstub.c",
+        "arm-qmp-cmds.c",
+        "cpu.c",
+        "arch_dump.c",
+        "arm-powerctl.c",
+        "cortex-regs.c",
+        "cpregs-omap.c",
+        "cpu-irq.c",
+        "machine.c",
+        "ptw.c",
+        "cpregs-gcs.c",
+        "cpregs-pmu.c",
+        "cpu-max.c",
+        "debug_helper.c",
+        "helper.c",
+        "vfp_fpscr.c",
+    ],
+    arch = "arm",
+    kind = "common_arch",
+    visibility = ["//:__subpackages__"],
+    when = [
+        when("CONFIG_ARM_COMPATIBLE_SEMIHOSTING", ["common-semi-target.c"]),
+        when("TARGET_AARCH64", ["gdbstub64.c"]),
+    ],
+    deps = [":headers"],
+)
+
+qemu_target_source_set(
+    name = "arm_system_ss",
+    arch = "arm",
+    visibility = ["//:__subpackages__"],
+    when = [
+        when(
+            "CONFIG_KVM",
+            [
+                "hyp_gdbstub.c",
+                "kvm.c",
+            ],
+        ),
+        when("CONFIG_HVF", ["hyp_gdbstub.c"]),
+    ],
+    deps = [":headers"],
+)
+
+# target_stubs_arch: an archive, so that each stub links only where no
+# accelerator provides the symbol (meson.build: static_library 'stubs_arm').
+qemu_target_source_set(
+    name = "arm_stubs_ss",
+    srcs = [
+        "cpu32-stubs.c",
+        "gicv5-stubs.c",
+        "kvm-stub.c",
+        "tcg-stubs.c",
+    ],
+    alwayslink = False,
+    arch = "arm",
+    kind = "common_arch",
+    visibility = ["//:__subpackages__"],
+    deps = [":headers"],
+)
+
+qemu_package(subdirs = ["hvf"])

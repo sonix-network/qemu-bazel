@@ -218,7 +218,11 @@ qemu_source_set(
             ["dino.c"],
         ),
     ],
-    deps = [":headers"],
+    deps = [
+        ":headers",
+        # gpex-acpi.c includes hw/arm/virt.h.
+        "//target/arm:cpu_qom",
+    ],
 )
 
 qemu_package()

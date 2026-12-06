@@ -55,7 +55,7 @@ qemu_source_set(
     ],
     deps = [
         ":headers",
-        "//target/arm:headers",
+        "//target/arm:cpu_qom",
     ],
 )
 
