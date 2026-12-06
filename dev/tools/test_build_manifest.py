@@ -32,10 +32,10 @@ CONFIG = {
 }
 
 
-def sample(segment, tag=0):
+def sample(segment, tag=0, machine=62):
     data = bytearray(64 + 56 + 32)
     data[:6] = b"\x7fELF\x02\x01"
-    struct.pack_into("<HH", data, 16, 3, 62)
+    struct.pack_into("<HH", data, 16, 3, machine)
     struct.pack_into("<Q", data, 32, 64)
     struct.pack_into("<HH", data, 54, 56, 1)
     struct.pack_into("<IIQQQQQQ", data, 64, segment, 0, 120, 0, 0, 32, 32, 0)
@@ -47,6 +47,13 @@ class ManifestTest(unittest.TestCase):
     def test_accepts_static_elf_and_static_pie(self):
         static_elf(sample(1))  # PT_LOAD
         static_elf(sample(2, 21))  # PT_DYNAMIC with DT_DEBUG, not DT_NEEDED
+
+    def test_admits_only_the_configured_host_machine(self):
+        static_elf(sample(1, machine=183), "aarch64")  # EM_AARCH64
+        with self.assertRaisesRegex(ValueError, "x86_64 executable"):
+            static_elf(sample(1, machine=183))
+        with self.assertRaisesRegex(ValueError, "aarch64 executable"):
+            static_elf(sample(1), "aarch64")
 
     def test_rejects_runtime_loader_and_shared_libraries(self):
         with self.assertRaisesRegex(ValueError, "PT_INTERP"):
@@ -76,6 +83,16 @@ class ManifestTest(unittest.TestCase):
             self.assertIs(receipt["modules"], False)
             self.assertEqual(receipt["runtime"], {"linkage": "static", "interpreter": None, "libc": "musl"})
             self.assertEqual(receipt["configuration"], CONFIG)
+
+            # The configuration names the host whose ELF is admitted.
+            aarch64 = {**CONFIG, "options": {"host_cpu": "aarch64"}}
+            config.write_text(json.dumps(aarch64))
+            args = [json.dumps(PINS), json.dumps({"compiler": "clang", "libc": "musl"})]
+            with self.assertRaisesRegex(ValueError, "aarch64 executable"):
+                main([str(elf), str(config), str(out)] + args)
+            elf.write_bytes(sample(1, machine=183))
+            main([str(elf), str(config), str(out)] + args)
+            self.assertEqual(json.loads(out.read_text())["configuration"], aarch64)
 
     def test_verifier_input_shape_and_modules(self):
         with self.assertRaisesRegex(ValueError, "configure_args"):

@@ -1,4 +1,4 @@
-"""The contents of config-host.h for a Linux x86_64 host.
+"""The contents of config-host.h for each supported host.
 
 This is what QEMU's meson.build computes into config_host_data: host
 feature probes, the enabled optional features and install paths.  It is
@@ -14,8 +14,9 @@ BUILD files test with qemu_when().
 QEMU_VERSION and its parts come from the VERSION file (see
 //:config_host_h).
 
-Matches the Linux x86_64/GCC Meson reference for the KVM-only profile.
-See the overlay README for the configure command.
+CONFIG_HOST matches the Linux x86_64/GCC Meson reference for the KVM-only
+profile. See the overlay README for the configure command. The other hosts
+override the entries that meson.build derives differently for them.
 """
 
 CONFIG_HOST = {
@@ -339,4 +340,22 @@ CONFIG_HOST_WINDOWS = CONFIG_HOST | {
     "CONFIG_KVM_TARGETS": '""',
     "CONFIG_WHPX_TARGETS": '"x86_64-softmmu"',
     "CONFIG_WIN32": True,
+}
+
+# meson.build's host-dependent results for Linux aarch64. Running every
+# cc.compiles(), cc.links() and cc.has_header*() probe of meson.build with
+# the Zig/musl toolchain for both hosts gives the same results except for
+# cpuid.h, AVX2 (probed only with cpuid.h) and the AES builtins; the 128-bit
+# atomics keep the GCC reference results, as on x86_64.
+CONFIG_HOST_LINUX_AARCH64 = CONFIG_HOST | {
+    "CONFIG_ARM_AES_BUILTIN": True,
+    "CONFIG_AVX2_OPT": False,
+    "CONFIG_CPUID_H": False,
+    # kvm_targets for an aarch64 host.
+    "CONFIG_KVM_TARGETS": '"aarch64-softmmu"',
+    # Meson's default libdir on Debian aarch64.
+    "CONFIG_QEMU_MODDIR": '"/usr/local/lib/aarch64-linux-gnu/qemu"',
+    # 'HOST_' + host_arch.to_upper()
+    "HOST_AARCH64": 1,
+    "HOST_X86_64": False,
 }

@@ -1,4 +1,4 @@
-"""Measure and admit a static Linux x86_64 ELF without host ELF utilities."""
+"""Measure and admit a static Linux ELF for the configured host without host ELF utilities."""
 
 import hashlib
 import json
@@ -29,12 +29,16 @@ def verifier_inputs(provenance, config):
     return {**pins, "configure_args": args, "modules": False}
 
 
-def static_elf(data):
+# e_machine of each supported host CPU.
+_MACHINES = {"x86_64": 62, "aarch64": 183}  # EM_X86_64, EM_AARCH64
+
+
+def static_elf(data, host_cpu="x86_64"):
     if data[:6] != b"\x7fELF\x02\x01" or len(data) < 64:
         raise ValueError("expected a little-endian ELF64 executable")
     kind, machine = struct.unpack_from("<HH", data, 16)
-    if machine != 62 or kind not in (2, 3):  # EM_X86_64; ET_EXEC/ET_DYN
-        raise ValueError("expected an x86-64 executable")
+    if machine != _MACHINES[host_cpu] or kind not in (2, 3):  # ET_EXEC/ET_DYN
+        raise ValueError(f"expected an {host_cpu} executable")
     phoff, = struct.unpack_from("<Q", data, 32)
     entsize, count = struct.unpack_from("<HH", data, 54)
     if not count or entsize < 56:
@@ -61,9 +65,9 @@ def main(argv):
     elf, config_file, out = map(Path, argv[:3])
     provenance, toolchain = map(json.loads, argv[3:])
     data = elf.read_bytes()
-    static_elf(data)
     configuration = config_file.read_bytes()
     config = json.loads(configuration)
+    static_elf(data, config.get("options", {}).get("host_cpu", "x86_64"))
     receipt = {
         "schema": 1,
         **verifier_inputs(provenance, config),
