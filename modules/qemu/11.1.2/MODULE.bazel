@@ -15,8 +15,9 @@ bazel_dep(name = "rules_cc", version = "0.2.17")
 bazel_dep(name = "rules_python", version = "2.2.0")
 bazel_dep(name = "rules_shell", version = "0.10.0")
 
-# The .bcr revisions supply the musl config and shell-free generators.
-bazel_dep(name = "glib", version = "2.84.4.bcr.2")
+# The .bcr revisions supply the musl config and shell-free generators;
+# .bcr.3 runs the GLib visibility-macro generator on the exec interpreter.
+bazel_dep(name = "glib", version = "2.84.4.bcr.3")
 bazel_dep(name = "libslirp", version = "4.9.5")
 bazel_dep(name = "pcre2", version = "10.49.bcr.1")
 bazel_dep(name = "pixman", version = "0.46.4")
