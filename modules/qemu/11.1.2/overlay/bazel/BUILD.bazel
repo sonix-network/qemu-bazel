@@ -5,6 +5,7 @@ exports_files([
     "capture_stdout.py",
     "config_host_test.py",
     "hxtool.py",
+    "kvm_boot_test.py",
     "kvm_smoke.sh",
     "source_provenance.json",
     "tcg_boot_test.py",

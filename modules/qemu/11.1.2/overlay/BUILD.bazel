@@ -507,6 +507,7 @@ executable_script(
 # register either PC chipset.
 _SMOKE_DEVICE_SET = (
     "q35-only" if SETTINGS["device_set"] == "q35" and not SETTINGS["default_devices"] else
+    "virt-only" if SETTINGS["device_set"] == "minimal" and not SETTINGS["default_devices"] else
     "qemu-default" if SETTINGS["device_set"] == "default" and SETTINGS["default_devices"] else
     "custom"
 )
@@ -514,11 +515,27 @@ _SMOKE_DEVICE_SET = (
 [sh_test(
     name = accelerator + "_smoke_test",
     srcs = [":kvm_smoke_script"],
-    args = ["$(rootpath :{})".format(_EMULATOR), _SMOKE_DEVICE_SET, "$(rootpath :firmware)", ",".join(SETTINGS["accelerators"])],
+    args = [
+        "$(rootpath :{})".format(_EMULATOR),
+        _SMOKE_DEVICE_SET,
+        "$(rootpath :firmware)",
+        ",".join(SETTINGS["accelerators"]),
+        _SYSTEM_CONFIG["TARGET_BASE_ARCH"],
+    ],
     data = [":firmware", ":" + _EMULATOR],
-    # The script checks the PC machines and firmware.
-    target_compatible_with = _LINUX_HOST if _PC and accelerator in SETTINGS["accelerators"] else ["@platforms//:incompatible"],
+    target_compatible_with = _LINUX_HOST if accelerator in SETTINGS["accelerators"] else ["@platforms//:incompatible"],
 ) for accelerator in ["kvm", "tcg"] if not CONFIG_HOST["CONFIG_WIN32"]]
+
+# Boots an AArch64 guest with KVM; reports a skip without a usable /dev/kvm.
+py_test(
+    name = "kvm_boot_test",
+    srcs = ["//bazel:kvm_boot_test.py"],
+    main = "kvm_boot_test.py",
+    args = ["$(rlocationpath :{})".format(_EMULATOR)],
+    data = [":" + _EMULATOR],
+    target_compatible_with = _LINUX_HOST if _SYSTEM_TARGET == "aarch64-softmmu" else ["@platforms//:incompatible"],
+    deps = ["@rules_python//python/runfiles"],
+)
 
 # Executes guest code under TCG; needs no hypervisor.
 py_test(
