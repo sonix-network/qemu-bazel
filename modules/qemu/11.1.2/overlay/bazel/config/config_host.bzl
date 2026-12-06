@@ -351,7 +351,8 @@ CONFIG_HOST_LINUX_AARCH64 = CONFIG_HOST | {
     "CONFIG_ARM_AES_BUILTIN": True,
     "CONFIG_AVX2_OPT": False,
     "CONFIG_CPUID_H": False,
-    # kvm_targets for an aarch64 host.
+    # kvm_targets for an aarch64 host. As on x86_64, config-host.h gets them
+    # only when KVM is enabled (host.bzl qemu_kvm_targets).
     "CONFIG_KVM_TARGETS": '"aarch64-softmmu"',
     # Meson's default libdir on Debian aarch64.
     "CONFIG_QEMU_MODDIR": '"/usr/local/lib/aarch64-linux-gnu/qemu"',

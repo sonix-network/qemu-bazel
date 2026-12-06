@@ -48,7 +48,7 @@ jobs:
         if: runner.os == 'Linux' && runner.arch == 'ARM64'
         working-directory: dev
         # No --config: a native build targets the aarch64 host itself.
-        run: bazelisk test --test_output=all @qemu//:tcg_smoke_test
+        run: bazelisk test --test_output=all @qemu//:config_host_test @qemu//:tcg_smoke_test @qemu//:tcg_boot_test
       - name: Build and test the UART guest under TCG on Linux aarch64
         if: runner.os == 'Linux' && runner.arch == 'ARM64'
         working-directory: example
@@ -127,3 +127,9 @@ jobs:
       - name: Smoke-test the cross-built emulator under user-mode emulation
         working-directory: dev
         run: bazelisk test --config=linux_aarch64 --test_output=all @qemu//:tcg_smoke_test
+      # The header check runs on this runner's Python against the aarch64
+      # configuration; the target's dynamically linked Python needs an
+      # aarch64 loader that binfmt_misc cannot supply.
+      - name: Check the aarch64 config-host.h against its configure arguments
+        working-directory: dev
+        run: bazelisk test --repo_env=QEMU_HOST_CPU=aarch64 --test_output=errors @qemu//:config_host_test

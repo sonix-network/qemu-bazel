@@ -20,7 +20,7 @@
         "bazel/build_manifest.py": "sha256-JmZr+H3XVNYsx1zDtCJz/v2KcdnD1JzxXY5+d1R/I4c=",
         "bazel/capture_stdout.py": "sha256-RUUdXhUk3K6GySb5XzhjVmNIA+EYa08WpGgzI17vAR4=",
         "bazel/config/BUILD.bazel": "sha256-Ce2DsmYeJE8Mp6OYI4Lgez1t+NkbKacz/VFH1SSQdoc=",
-        "bazel/config/config_host.bzl": "sha256-Zrq6NbK9gFkMxRzMAzi3MGlZOC6XEMzg1G2bBIZ36gk=",
+        "bazel/config/config_host.bzl": "sha256-QBxOCnjhBhZjp+1H/L9L1UV9CqRDOTEJpUwORHEM+4w=",
         "bazel/config/host.bzl": "sha256-xm6KVSbCmeKa9uHOByvpoSmSUu34tx9W7JCpE2ugws0=",
         "bazel/config/host_test.bzl": "sha256-HT0eIf7kM87wScm0N9e3OkS/nDXfyBMbziYDahp5m/g=",
         "bazel/config/options.bzl": "sha256-IHiNilJmdJ5GMaQeL0X7tAlcW5ENgTuqrNiFM1wEUxY=",
