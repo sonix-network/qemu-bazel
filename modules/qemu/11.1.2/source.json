@@ -83,7 +83,7 @@
         "hw/display/BUILD.bazel": "sha256-3kg9chi8K8nceZMrEjmzqtl5SJprqFWl/wW6gN8a0p0=",
         "hw/dma/BUILD.bazel": "sha256-duECuHt+gUyA0SHS0+4IpGeJuQ6wlkIfl/lEFeHBnyo=",
         "hw/fsi/BUILD.bazel": "sha256-jS1D+eSxfrI2O+p4AkBsh67EK+may3g2UgnpZ0S4ndw=",
-        "hw/gpio/BUILD.bazel": "sha256-jS1D+eSxfrI2O+p4AkBsh67EK+may3g2UgnpZ0S4ndw=",
+        "hw/gpio/BUILD.bazel": "sha256-yegyqibVITQ3bwFQZvawemmcRivQcw8gP+M/cQYc/YQ=",
         "hw/hexagon/BUILD.bazel": "sha256-jS1D+eSxfrI2O+p4AkBsh67EK+may3g2UgnpZ0S4ndw=",
         "hw/hppa/BUILD.bazel": "sha256-dCyQL/bRWA696ZtdiGMscoCcyPjAKpO4MxyjIAJYc08=",
         "hw/hyperv/BUILD.bazel": "sha256-GMlCZ0GpQbFPQLl8S0enlRPG+P87nyLrgv5Rln7pEjs=",
