@@ -15,8 +15,8 @@ BUILD files read to pick sources (qemu_target_library et al.) and to
 write <target>-config-target.h / -config-devices.h.
 """
 
-load("//bazel/config:config_host.bzl", "CONFIG_HOST", "CONFIG_HOST_WINDOWS")
-load("//bazel/config:host.bzl", "qemu_kvm_targets")
+load("//bazel/config:config_host.bzl", "CONFIG_HOST", "CONFIG_HOST_LINUX_AARCH64", "CONFIG_HOST_WINDOWS")
+load("//bazel/config:host.bzl", "qemu_accelerators", "qemu_host_cpu", "qemu_kvm_targets")
 load("//bazel/config:options.bzl", "OPTIONS")
 
 # meson.build: disassemblers
@@ -40,8 +40,6 @@ _DISASSEMBLERS = {
     "xtensa": ["CONFIG_XTENSA_DIS"],
     "loongarch": ["CONFIG_LOONGARCH_DIS"],
 }
-
-_HOST_ARCH = "x86_64"
 
 # meson.build: host_kconfig, as far as this build supports the features.
 def _host_kconfig(h):
@@ -112,7 +110,7 @@ def _target_config(mctx, target, devmak, settings, python):
     cfg.setdefault("TARGET_ABI_DIR", cfg["TARGET_ARCH"])
     cfg.setdefault("TARGET_BIG_ENDIAN", "n")
     for arch, syms in _DISASSEMBLERS.items():
-        if _HOST_ARCH.startswith(arch) or cfg["TARGET_BASE_ARCH"].startswith(arch):
+        if settings["options"]["host_cpu"].startswith(arch) or cfg["TARGET_BASE_ARCH"].startswith(arch):
             for sym in syms:
                 cfg[sym] = "y"
 
@@ -183,7 +181,12 @@ def _qemu_targets_impl(mctx):
     windows = mctx.os.name.startswith("windows")
     host_runtime = mctx.path(Label("@python_3_12_host//:BUILD.bazel")).dirname
     python = host_runtime.get_child("python.exe" if windows else "python")
-    accelerator = "whpx" if windows else "kvm"
+
+    requested_cpu = mctx.getenv("QEMU_HOST_CPU")
+    host_cpu = qemu_host_cpu(mctx.os.name, mctx.os.arch, requested_cpu)
+    if not host_cpu:
+        fail("unsupported QEMU_HOST_CPU {} on {}".format(requested_cpu, mctx.os.name))
+    accelerator, accelerator_choices = qemu_accelerators(windows, host_cpu)
     tags = []
     for mod in mctx.modules:
         if mod.tags.configure and not mod.is_root:
@@ -202,9 +205,7 @@ def _qemu_targets_impl(mctx):
     if tag and tag.device_mode:
         default_devices = tag.device_mode == "defconfig"
     accelerators = tag.accelerators if tag and tag.accelerators else [accelerator]
-    # meson.build: TCG runs on every supported host CPU, beside KVM on Linux
-    # and WHPX on Windows (tcg/region.c allocates its buffer with VirtualAlloc).
-    _check_choices("accelerators", accelerators, [accelerator, "tcg"])
+    _check_choices("accelerators", accelerators, accelerator_choices)
     backends = tag.trace_backends if tag else ["profile-default"]
     if backends == ["profile-default"]:
         backends = ["simple"] if profile == "default" else ["nop"]
@@ -215,7 +216,7 @@ def _qemu_targets_impl(mctx):
     if features == ["profile-default"]:
         features = ["pixman", "slirp"] if profile == "default" else []
     _check_choices("features", features, ["pixman", "slirp"])
-    config_host = CONFIG_HOST_WINDOWS if windows else CONFIG_HOST
+    config_host = CONFIG_HOST_WINDOWS if windows else CONFIG_HOST_LINUX_AARCH64 if host_cpu == "aarch64" else CONFIG_HOST
     settings = {
         "accelerators": accelerators,
         "config_host": config_host | {
@@ -233,6 +234,7 @@ def _qemu_targets_impl(mctx):
         "features": sorted(features),
         "options": OPTIONS | {k: k in features for k in ["pixman", "slirp"]} | {
             "coroutine_backend": "windows" if windows else OPTIONS["coroutine_backend"],
+            "host_cpu": host_cpu,
         },
         "profile": profile,
         "trace_backends": backends,
@@ -243,7 +245,7 @@ def _qemu_targets_impl(mctx):
     settings["configure_args"] = [
         "--target-list=" + target,
         "--without-default-features",
-    ] + ["--{}-{}".format("enable" if a in accelerators else "disable", a) for a in [accelerator, "tcg"]] + [
+    ] + ["--{}-{}".format("enable" if a in accelerators else "disable", a) for a in (["whpx"] if windows else ["kvm"]) + ["tcg"]] + [
         "--disable-tools",
         "--disable-docs",
         "--disable-modules",

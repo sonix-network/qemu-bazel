@@ -1,5 +1,5 @@
 load("@rules_cc//cc:cc_library.bzl", "cc_library")
-load("//bazel:qemu.bzl", "qemu_enabled")
+load("//bazel:qemu.bzl", "OPTIONS", "qemu_enabled")
 
 # QEMU's headers.  They form one tree whose parts include each other
 # freely (qemu/, hw/, block/, system/ ...), which is why this is one
@@ -29,12 +29,12 @@ cc_library(
         "//:genh",
         "//accel/tcg:headers",
         "//ebpf:headers",
-        "//host/include:x86_64",
+        "//host/include:" + OPTIONS["host_cpu"],
         "//hw/usb:headers",
         "//linux-headers",
         "//monitor:headers",
         "//qapi:headers",
-        "//tcg/x86_64:headers",
+        "//tcg/{}:headers".format(OPTIONS["host_cpu"]),
         "//trace:headers",
         "//ui:genh",
         "//ui/shader:genh",

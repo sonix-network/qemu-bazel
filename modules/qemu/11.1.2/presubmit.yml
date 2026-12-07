@@ -30,9 +30,30 @@ bcr_test_module:
         - "@qemu//:qemu-img"
       test_targets:
         - "@qemu//:kvm_smoke_test"
+        - "@qemu//:config_host_test"
+        - "@qemu//bazel/config:host_test"
     linux_x86_64_default:
       <<: *linux_x86_64
       name: Linux x86_64 static musl KVM QEMU smoke test (upstream devices)
+      working_directory: default
+    linux_aarch64_minimal: &linux_aarch64
+      name: Linux aarch64 static musl TCG QEMU build, cross-compiled (q35 only)
+      platform: ubuntu2404
+      bazel: ${{ bazel }}
+      build_flags:
+        - --platforms=//:linux_aarch64_musl
+        - --repo_env=QEMU_HOST_CPU=aarch64
+        - --repo_env=BAZEL_DO_NOT_DETECT_CPP_TOOLCHAIN=1
+        - --incompatible_strict_action_env
+        - --action_env=PATH=/nonexistent
+        - --host_action_env=PATH=/nonexistent
+      build_targets:
+        - "@qemu//:qemu-system-x86_64"
+        - "@qemu//:qemu-system-x86_64_info"
+        - "@qemu//:qemu-img"
+    linux_aarch64_default:
+      <<: *linux_aarch64
+      name: Linux aarch64 static musl TCG QEMU build, cross-compiled (upstream devices)
       working_directory: default
     windows_x86_64_minimal: &windows_x86_64
       name: Windows x86_64 WHPX QEMU build only (q35 only)

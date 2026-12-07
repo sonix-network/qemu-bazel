@@ -1,11 +1,14 @@
 load("@rules_cc//cc:cc_library.bzl", "cc_library")
+load("//bazel:qemu.bzl", "OPTIONS")
 
-# configure links linux-headers/asm to the host's asm-<arch> directory.
+# configure links linux-headers/asm to the host's asm-<linux_arch> directory.
+_LINUX_ARCH = {"aarch64": "arm64", "x86_64": "x86"}[OPTIONS["host_cpu"]]
+
 cc_library(
     name = "asm",
-    hdrs = glob(["asm-x86/**/*.h"]),
+    hdrs = glob(["asm-{}/**/*.h".format(_LINUX_ARCH)]),
     include_prefix = "asm",
-    strip_include_prefix = "asm-x86",
+    strip_include_prefix = "asm-" + _LINUX_ARCH,
 )
 
 cc_library(

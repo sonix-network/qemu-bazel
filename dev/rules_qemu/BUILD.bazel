@@ -9,12 +9,14 @@ exports_files(
     visibility = ["//visibility:public"],
 )
 
-_LINUX_X86_64 = ["@platforms//os:linux", "@platforms//cpu:x86_64"]
-_MUSL_EXEC = _LINUX_X86_64 + ["@zig_sdk//libc:musl"]
+_MUSL_EXEC = {cpu: ["@platforms//os:linux", "@platforms//cpu:" + cpu, "@zig_sdk//libc:musl"] for cpu in ["aarch64", "x86_64"]}
 
+# The machine running Bazel with musl, which the shared developer bazelrc
+# targets on Linux x86-64 and aarch64 alike.
 platform(
-    name = "linux_x86_64_musl",
-    constraint_values = _MUSL_EXEC,
+    name = "host_musl",
+    constraint_values = ["@zig_sdk//libc:musl"],
+    parents = ["@platforms//host"],
 )
 
 # The API expects one directory File for the -L anchor. Stage individually
@@ -34,14 +36,15 @@ source_toolchain(
 
 [
     toolchain(
-        name = "source_system_" + os + "_x86_64",
+        name = "source_system_" + host,
         exec_compatible_with = constraints,
         toolchain = ":source_system_impl",
         toolchain_type = "@rules_qemu//qemu:exec_toolchain_type",
     )
-    for os, constraints in [
-        ("linux", _MUSL_EXEC),
-        ("windows", ["@platforms//os:windows", "@platforms//cpu:x86_64"]),
+    for host, constraints in [
+        ("linux_x86_64", _MUSL_EXEC["x86_64"]),
+        ("linux_aarch64", _MUSL_EXEC["aarch64"]),
+        ("windows_x86_64", ["@platforms//os:windows", "@platforms//cpu:x86_64"]),
     ]
 ]
 

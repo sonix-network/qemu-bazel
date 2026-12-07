@@ -15,7 +15,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        host: [ubuntu-24.04, windows-2025]
+        host: [ubuntu-24.04, ubuntu-24.04-arm, windows-2025]
     runs-on: ${{ matrix.host }}
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
@@ -28,20 +28,29 @@ jobs:
         run: python -m unittest discover -s dev/tools -v
         if: runner.os == 'Windows'
       - name: Check the module configuration and KVM registration
-        if: runner.os == 'Linux'
+        if: runner.os == 'Linux' && runner.arch == 'X64'
         working-directory: dev
         run: bazelisk test --test_output=errors @qemu//bazel/config:host_test @qemu//:config_host_test @qemu//:kvm_smoke_test
       # TCG needs no /dev/kvm, so the TCG-only workspace boots a guest on any runner.
       - name: Test the TCG configuration and run guest code under TCG
-        if: runner.os == 'Linux'
+        if: runner.os == 'Linux' && runner.arch == 'X64'
         working-directory: dev/tcg
         run: bazelisk test --test_output=all @qemu//:config_host_test @qemu//:tcg_smoke_test @qemu//:tcg_boot_test
       - name: Check the rules_qemu adapter with TCG
-        if: runner.os == 'Linux'
+        if: runner.os == 'Linux' && runner.arch == 'X64'
         working-directory: dev/rules_qemu/tcg
         run: bazelisk test --test_output=all //:system_probe_test
       - name: Build and test the UART guest on the native accelerator
-        if: runner.os == 'Linux'
+        if: runner.os == 'Linux' && runner.arch == 'X64'
+        working-directory: example
+        run: bazelisk test --test_strategy=standalone --test_output=all //:x86_64_uart_test
+      - name: Smoke-test the Linux aarch64 module natively
+        if: runner.os == 'Linux' && runner.arch == 'ARM64'
+        working-directory: dev
+        # No --config: a native build targets the aarch64 host itself.
+        run: bazelisk test --test_output=all @qemu//:config_host_test @qemu//:tcg_smoke_test @qemu//:tcg_boot_test
+      - name: Build and test the UART guest under TCG on Linux aarch64
+        if: runner.os == 'Linux' && runner.arch == 'ARM64'
         working-directory: example
         run: bazelisk test --test_strategy=standalone --test_output=all //:x86_64_uart_test
       - name: Check the supported Windows MinGW GLib targets
@@ -94,3 +103,33 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           $runtime = Join-Path $installBase 'embedded_tools/jdk/bin'
           bazelisk test --test_output=all "--test_env=PATH=$runtime" //:system_probe_test
+
+  aarch64-cross:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Cross-build both profiles for Linux aarch64
+        run: |
+          for workspace in dev dev/default; do
+            (
+              cd "$workspace" &&
+                bazelisk build --config=linux_aarch64 @qemu//:qemu-system-x86_64 \
+                  @qemu//:qemu-system-x86_64_info @qemu//:qemu-img @qemu//:firmware
+            ) || exit 1
+          done
+      # binfmt_misc runs the aarch64 emulator transparently on this x86_64 runner.
+      - name: Install the aarch64 user-mode emulator
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends qemu-user-static
+      - name: Smoke-test the cross-built emulator under user-mode emulation
+        working-directory: dev
+        run: bazelisk test --config=linux_aarch64 --test_output=all @qemu//:tcg_smoke_test
+      # The header check runs on this runner's Python against the aarch64
+      # configuration; the target's dynamically linked Python needs an
+      # aarch64 loader that binfmt_misc cannot supply.
+      - name: Check the aarch64 config-host.h against its configure arguments
+        working-directory: dev
+        run: bazelisk test --repo_env=QEMU_HOST_CPU=aarch64 --test_output=errors @qemu//:config_host_test

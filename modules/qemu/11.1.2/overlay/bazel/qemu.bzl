@@ -42,14 +42,14 @@ load("@rules_cc//cc:cc_library.bzl", "cc_library")
 CONFIG_HOST = SETTINGS["config_host"]
 OPTIONS = SETTINGS["options"]
 
-# QEMU's common Linux/Windows x86_64 flags, matching upstream meson.build.
+# QEMU's common Linux/Windows flags, matching upstream meson.build. Only an
+# x86_64 host gets qemu_isa_flags (x86_version 1: -mcx16 -msse2).
 QEMU_COPTS = [
     "-std=gnu11",
     "-O2",
     "-g0",
     "-UNDEBUG",
-    "-mcx16",
-    "-msse2",
+] + (["-mcx16", "-msse2"] if OPTIONS["host_cpu"] == "x86_64" else []) + [
     "-fno-strict-aliasing",
     "-fno-common",
     "-fwrapv",

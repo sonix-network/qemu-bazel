@@ -26,8 +26,9 @@ package(
     default_visibility = ["//:__subpackages__"],
 )
 
-_LINUX_X86_64 = ["@platforms//cpu:x86_64", "@platforms//os:linux"]
-_NATIVE_X86_64 = ["@platforms//cpu:x86_64", "@platforms//os:windows"] if CONFIG_HOST["CONFIG_WIN32"] else _LINUX_X86_64
+# The configured host: Linux on its CPU, or Windows on x86_64.
+_LINUX_HOST = ["@platforms//cpu:" + SETTINGS["options"]["host_cpu"], "@platforms//os:linux"]
+_NATIVE_HOST = ["@platforms//cpu:x86_64", "@platforms//os:windows"] if CONFIG_HOST["CONFIG_WIN32"] else _LINUX_HOST
 
 package_metadata(
     name = "package_metadata",
@@ -97,7 +98,7 @@ python_gen(
     directory = "firmware",
     package_metadata = [],
     script = "//bazel:firmware.py",
-    target_compatible_with = _NATIVE_X86_64,
+    target_compatible_with = _NATIVE_HOST,
     visibility = ["//visibility:public"],
 )
 
@@ -469,7 +470,7 @@ qemu_package(subdirs = [
         'CONFIG_TARGET=\\"{}-config-target.h\\"'.format(target),
         'CONFIG_DEVICES=\\"{}-config-devices.h\\"'.format(target),
     ],
-    target_compatible_with = _NATIVE_X86_64,
+    target_compatible_with = _NATIVE_HOST,
     visibility = ["//visibility:public"],
     deps = [
         ":" + target,
@@ -483,7 +484,7 @@ qemu_package(subdirs = [
 qemu_build_info(
     name = "qemu-system-x86_64_info",
     binary = ":qemu-system-x86_64",
-    target_compatible_with = _LINUX_X86_64,
+    target_compatible_with = _LINUX_HOST,
     visibility = ["//visibility:public"],
 )
 
@@ -507,7 +508,7 @@ _SMOKE_DEVICE_SET = (
     srcs = [":kvm_smoke_script"],
     args = ["$(rootpath :qemu-system-x86_64)", _SMOKE_DEVICE_SET, "$(rootpath :firmware)", ",".join(SETTINGS["accelerators"])],
     data = [":firmware", ":qemu-system-x86_64"],
-    target_compatible_with = _LINUX_X86_64 if accelerator in SETTINGS["accelerators"] else ["@platforms//:incompatible"],
+    target_compatible_with = _LINUX_HOST if accelerator in SETTINGS["accelerators"] else ["@platforms//:incompatible"],
 ) for accelerator in ["kvm", "tcg"] if not CONFIG_HOST["CONFIG_WIN32"]]
 
 # Executes guest code under TCG; needs no hypervisor.
@@ -517,7 +518,7 @@ py_test(
     main = "tcg_boot_test.py",
     args = ["$(rlocationpath :qemu-system-x86_64)", "$(rlocationpath :firmware)"],
     data = [":firmware", ":qemu-system-x86_64"],
-    target_compatible_with = _NATIVE_X86_64 if "tcg" in SETTINGS["accelerators"] else ["@platforms//:incompatible"],
+    target_compatible_with = _NATIVE_HOST if "tcg" in SETTINGS["accelerators"] else ["@platforms//:incompatible"],
     deps = ["@rules_python//python/runfiles"],
 )
 
@@ -582,7 +583,7 @@ py_test(
     copts = QEMU_COPTS,
     linkopts = QEMU_LINKOPTS,
     local_defines = QEMU_DEFINES,
-    target_compatible_with = _NATIVE_X86_64,
+    target_compatible_with = _NATIVE_HOST,
     # qemu-img is also used by the rules_qemu toolchain adapter.
     visibility = ["//visibility:public"] if tool == "qemu-img" else ["//visibility:private"],
     deps = tool_deps + [

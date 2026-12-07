@@ -13,7 +13,9 @@ Do not use `11.1.2-r0`: Bazel sorts it before `11.1.2`.
 
 **This downstream overlay is AI-generated. It is not part of upstream QEMU and
 is not supported by the QEMU project.** It builds a static Linux x86-64 system
-emulator with KVM and a Windows x86-64 emulator with WHPX, both without TCG.
+emulator with KVM and a Windows x86-64 emulator with WHPX, both without TCG by
+default, and a static Linux aarch64 build of the same x86-64 system emulator
+with TCG.
 It is not a replacement for QEMU’s upstream Meson build. The module does not
 register a compiler. The generators use pinned Python 3.12, and configuration
 uses rules_python’s managed host interpreter.
@@ -52,6 +54,37 @@ ROMs and additional device ROMs selected by the configured Kconfig symbols.
 The module does not install QEMU or rebuild the firmware. Use `--distdir`
 to point Bazel at a locally downloaded archive if needed; the [release and overlay pins](modules/qemu/11.1.2/source.json) still
 apply.
+
+## Linux aarch64
+
+On a Linux aarch64 host, the module builds the same `x86_64-softmmu` emulator
+with TCG: upstream QEMU offers KVM on aarch64 only to the `aarch64-softmmu`
+target. The configuration, generated headers and source selection follow
+upstream `meson.build` for an aarch64 host. Both developer workspaces
+register the Zig/musl toolchain for aarch64, and a native Linux build
+targets `//:host_musl`, the machine running Bazel with musl. So on a Linux
+aarch64 host the usual commands need no flag:
+
+```sh
+for workspace in dev dev/default; do
+  (
+    cd "$workspace" &&
+      bazel build @qemu//:qemu-system-x86_64 @qemu//:qemu-system-x86_64_info &&
+      bazel test @qemu//:tcg_smoke_test
+  ) || exit 1
+done
+```
+
+To cross-compile from Linux x86-64, add `--config=linux_aarch64`. It selects
+the `linux_aarch64_musl` platform and sets
+`--repo_env=QEMU_HOST_CPU=aarch64`, configure's `--cpu`, because the module
+extension otherwise configures the CPU of the machine running Bazel. Only a
+Linux host selects its own CPU. Other hosts, including macOS on Apple
+silicon, keep the x86-64 configuration as before;
+`@qemu//bazel/config:host_test` covers these choices. A
+consumer cross-compiling from x86-64 passes the same two settings. Running the
+smoke test from x86-64 requires an aarch64 user-mode emulator registered with
+`binfmt_misc`, such as Debian's or Ubuntu's `qemu-user-static`.
 
 ## Windows x86-64
 
@@ -100,12 +133,13 @@ the capability and partition checks on both a process-isolated container and
 a HostProcess session.
 
 Rules can request `@qemu//toolchain:type` and access it through
-`ctx.toolchains`. The module registers the Linux/KVM and Windows/WHPX
-implementations by execution OS and CPU. The selected toolchain exposes
+`ctx.toolchains`. The module registers the Linux x86-64, Linux aarch64 and
+Windows x86-64 implementations by execution OS and CPU; `accelerator` is the
+first configured accelerator. The selected toolchain exposes
 `emulator` (a `FilesToRunProvider`), `accelerator`, `runtime_files` (a
 depset of firmware and emulator runfiles), `version`, and `provenance`.
-The overlay configures native builds on the Bazel host. The ELF build
-manifest target applies to the Linux binary.
+The overlay configures native builds on the Bazel host, or for the CPU in
+`QEMU_HOST_CPU`. The ELF build manifest target applies to the Linux binary.
 
 ## Configure the module
 
@@ -172,12 +206,14 @@ bazel build //:x86_64_uart_test
 bazel test --test_strategy=standalone --test_output=all //:x86_64_uart_test
 ```
 
+On a Linux aarch64 host, the same commands run the guest under TCG.
+
 [`example/`](example/) pins Rust 1.91.1 with `rules_rust`. A platform transition
 builds the `no_std` guest for `x86_64-unknown-none` with the pinned `rust-lld`.
 The Python test runs the native x86-64 QEMU executable. The `rules_qemu`
 adapter resolves the source-built emulator, firmware and accelerator for the
-execution platform. Linux uses pinned Zig/musl with KVM. Windows uses pinned
-Zig/MinGW with WHPX.
+execution platform. Linux uses pinned Zig/musl with KVM on x86-64 and TCG on
+aarch64. Windows uses pinned Zig/MinGW with WHPX.
 
 Both profiles have q35, `isa-serial` (COM1), and `isa-debug-exit`. The example
 configures `default` to exercise the default device profile. QEMU loads the
@@ -204,7 +240,8 @@ to the test. Build actions still use the restricted action environment.
 `@qemu//bazel:info.bzl`), with `elf` and `configuration` output groups. Its
 schema-1 `qemu-system-x86_64_info.manifest.json` records the measured ELF and
 configuration hashes, resolved Kconfig symbols, toolchain metadata, and source
-provenance. The manifest action rejects an ELF with `PT_INTERP` or `DT_NEEDED`.
+provenance. The manifest action rejects an ELF with `PT_INTERP` or `DT_NEEDED`,
+or one for a different machine than the configured host CPU.
 Optional patch and lock fields are empty or null for this unpatched registry
 release.
 

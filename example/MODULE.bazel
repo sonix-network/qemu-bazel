@@ -2,7 +2,7 @@ module(name = "qemu_bare_metal_rust_example")
 
 bazel_dep(name = "qemu", version = "11.1.2")
 # Build-only coverage of GModule and Windows GLib test binaries in source CI.
-bazel_dep(name = "glib", version = "2.84.4.bcr.2", dev_dependency = True)
+bazel_dep(name = "glib", version = "2.84.4.bcr.3", dev_dependency = True)
 bazel_dep(name = "rules_qemu", version = "0.3.0")
 bazel_dep(name = "libslirp", version = "4.9.5", dev_dependency = True)
 bazel_dep(name = "rules_rust", version = "0.72.0")
@@ -27,9 +27,12 @@ use_repo(zig, "zig_sdk")
 register_toolchains(
     "@zig_sdk//toolchain:windows_amd64",
     "@zig_sdk//toolchain:linux_amd64_gnu.2.28",
+    "@zig_sdk//toolchain:linux_arm64_gnu.2.28",
     "@zig_sdk//libc_aware/toolchain:linux_amd64_gnu.2.38",
     "@zig_sdk//libc_aware/toolchain:linux_amd64_musl",
+    "@zig_sdk//libc_aware/toolchain:linux_arm64_musl",
     "//:qemu_linux_x86_64",
+    "//:qemu_linux_aarch64",
     "//:qemu_windows_x86_64",
 )
 
@@ -39,6 +42,13 @@ rust.toolchain(extra_target_triples = [], versions = ["1.91.1"])
 rust.repository_set(
     name = "rust_linux_x86_64",
     exec_triple = "x86_64-unknown-linux-gnu",
+    target_compatible_with = ["@platforms//cpu:x86_64", "@platforms//os:none"],
+    target_triple = "x86_64-unknown-none",
+    versions = ["1.91.1"],
+)
+rust.repository_set(
+    name = "rust_linux_aarch64",
+    exec_triple = "aarch64-unknown-linux-gnu",
     target_compatible_with = ["@platforms//cpu:x86_64", "@platforms//os:none"],
     target_triple = "x86_64-unknown-none",
     versions = ["1.91.1"],
