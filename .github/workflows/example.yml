@@ -61,7 +61,7 @@ jobs:
         run: |
           log="$(bazelisk info bazel-testlogs)/external/qemu+/kvm_boot_test/test.log"
           if grep -q "skipped 'KVM is unavailable on this host'" "$log"; then
-            echo "::notice title=KVM guest boot::skipped, no usable /dev/kvm on this runner; only the build and registration were tested"
+            echo "::notice title=KVM guest boot::skipped, no usable /dev/kvm on this runner; only the build, registration and virt's devices (under qtest) were tested"
           elif grep -q '^kvm PL011: ' "$log"; then
             echo "::notice title=KVM guest boot::ran under KVM"
           else

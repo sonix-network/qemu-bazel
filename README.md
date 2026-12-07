@@ -119,7 +119,10 @@ bazel test @qemu//:config_host_test @qemu//:kvm_smoke_test @qemu//:kvm_boot_test
 From Linux x86-64, `--config=linux_aarch64` cross-compiles the same build.
 
 `@qemu//:kvm_smoke_test` checks registration (the `virt` machine and KVM's
-`host` CPU) and needs no `/dev/kvm`. `@qemu//:kvm_boot_test` boots a small
+`host` CPU) and needs no `/dev/kvm`. It also starts `virt` under the `qtest`
+accelerator with the boot test's memory and devices, stopped before the
+first instruction, so a device type that `virt` creates but the build omits
+fails there. `@qemu//:kvm_boot_test` boots a small
 AArch64 ELF with KVM that writes to the PL011 UART and powers off through
 PSCI; it reports a skip when `/dev/kvm` is unusable. CI builds the KVM
 configuration natively on GitHub's `ubuntu-24.04-arm` runner and
