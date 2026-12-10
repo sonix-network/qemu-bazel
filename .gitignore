@@ -8,7 +8,11 @@ __pycache__/
 /dev/rules_qemu/MODULE.bazel.lock
 /dev/rules_qemu/tcg/bazel-*
 /dev/rules_qemu/tcg/MODULE.bazel.lock
+/dev/kvm/bazel-*
+/dev/kvm/MODULE.bazel.lock
 /dev/tcg/bazel-*
 /dev/tcg/MODULE.bazel.lock
 /example/bazel-*
 /example/MODULE.bazel.lock
+/example/tcg/bazel-*
+/example/tcg/MODULE.bazel.lock

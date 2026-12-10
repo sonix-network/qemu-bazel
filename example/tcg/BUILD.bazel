@@ -1,0 +1,13 @@
+# The parent's UART test, run against this workspace's TCG-only QEMU module.
+test_suite(
+    name = "x86_64_uart_test",
+    tests = ["@qemu_bare_metal_rust_example//:x86_64_uart_test"],
+)
+
+# The machine running Bazel with musl, which the shared developer bazelrc
+# targets on Linux x86-64 and aarch64 alike.
+platform(
+    name = "host_musl",
+    constraint_values = ["@zig_sdk//libc:musl"],
+    parents = ["@platforms//host"],
+)

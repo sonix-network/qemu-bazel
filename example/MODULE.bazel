@@ -19,7 +19,9 @@ single_version_override(
     patches = ["//:zig-windows-params.patch"],
 )
 
-qemu = use_extension("@qemu//bazel/config:targets.bzl", "qemu_targets")
+# A dev dependency, so that example/tcg can depend on this module and
+# configure QEMU itself: only the root module may configure it.
+qemu = use_extension("@qemu//bazel/config:targets.bzl", "qemu_targets", dev_dependency = True)
 qemu.configure(profile = "default")
 
 zig = use_extension("@hermetic_cc_toolchain//toolchain:ext.bzl", "toolchains")

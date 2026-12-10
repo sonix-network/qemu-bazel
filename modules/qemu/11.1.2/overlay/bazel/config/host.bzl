@@ -36,15 +36,32 @@ def qemu_host_cpu(os_name, os_arch, requested):
 def qemu_accelerators(windows, host_cpu):
     """The default accelerator and the accepted choices for a host.
 
-    meson.build builds TCG on every supported host CPU, and offers KVM only
-    to the targets of the host CPU (kvm_targets), so a Linux aarch64 host
-    runs x86_64-softmmu with TCG alone. Windows pairs TCG with WHPX.
+    meson.build builds TCG on every supported host CPU; Windows pairs TCG
+    with WHPX. Linux defaults to KVM on both host CPUs, so a Linux aarch64
+    host builds aarch64-softmmu by default; see qemu_target(). TCG, which
+    runs the x86_64-softmmu target there, is an explicit choice.
     """
     if windows:
         return "whpx", ["whpx", "tcg"]
-    if host_cpu == "x86_64":
-        return "kvm", ["kvm", "tcg"]
-    return "tcg", ["tcg"]
+    return "kvm", ["kvm", "tcg"]
+
+def qemu_target(host_cpu, accelerators):
+    """The softmmu target for a host and its accelerators, or None.
+
+    meson.build offers KVM only to the targets of the host CPU (kvm_targets),
+    which on aarch64 is aarch64-softmmu. TCG applies to every target, and
+    this build has no ARM TCG frontend, so aarch64-softmmu is KVM-only and
+    an aarch64 host cannot combine KVM with TCG.
+    """
+    if host_cpu == "aarch64" and "kvm" in accelerators:
+        return None if "tcg" in accelerators else "aarch64-softmmu"
+    return "x86_64-softmmu"
+
+# The built-in device set of the minimal profile for each target.
+MINIMAL_DEVICES = {
+    "aarch64-softmmu": "minimal",  # CONFIG_ARM_VIRT=y
+    "x86_64-softmmu": "q35",
+}
 
 def qemu_kvm_targets(config_host, accelerators):
     """CONFIG_KVM_TARGETS: the host's KVM targets only when KVM is enabled.

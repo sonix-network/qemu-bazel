@@ -16,7 +16,7 @@ write <target>-config-target.h / -config-devices.h.
 """
 
 load("//bazel/config:config_host.bzl", "CONFIG_HOST", "CONFIG_HOST_LINUX_AARCH64", "CONFIG_HOST_WINDOWS")
-load("//bazel/config:host.bzl", "qemu_accelerators", "qemu_host_cpu", "qemu_kvm_targets")
+load("//bazel/config:host.bzl", "MINIMAL_DEVICES", "qemu_accelerators", "qemu_host_cpu", "qemu_kvm_targets", "qemu_target")
 load("//bazel/config:options.bzl", "OPTIONS")
 
 # meson.build: disassemblers
@@ -196,16 +196,21 @@ def _qemu_targets_impl(mctx):
         fail("QEMU accepts one configure tag per build")
     tag = tags[0] if tags else None
     profile = tag.profile if tag else "minimal"
-    target = "x86_64-softmmu"
+    accelerators = tag.accelerators if tag and tag.accelerators else [accelerator]
+    _check_choices("accelerators", accelerators, accelerator_choices)
+    target = qemu_target(host_cpu, accelerators)
+    if not target:
+        fail("an aarch64 host builds aarch64-softmmu with KVM or x86_64-softmmu with TCG, not both")
     default_devices = profile == "default"
-    devmak = "default" if default_devices else "q35"
+    devmak = "default" if default_devices else MINIMAL_DEVICES[target]
     devmak_path = _src(mctx, "configs/devices/{}/{}.mak".format(target, devmak))
     if tag and tag.devices:
         devmak_path = mctx.path(tag.devices)
     if tag and tag.device_mode:
         default_devices = tag.device_mode == "defconfig"
-    accelerators = tag.accelerators if tag and tag.accelerators else [accelerator]
-    _check_choices("accelerators", accelerators, accelerator_choices)
+
+    # meson.build: libfdt for targets with TARGET_NEED_FDT (configs/targets).
+    fdt = _keyval(mctx.read(_src(mctx, "configs/targets/" + target + ".mak"))).get("TARGET_NEED_FDT") == "y"
     backends = tag.trace_backends if tag else ["profile-default"]
     if backends == ["profile-default"]:
         backends = ["simple"] if profile == "default" else ["nop"]
@@ -228,6 +233,7 @@ def _qemu_targets_impl(mctx):
             # meson.build sets 1, as <target>-config-target.h does; a bare
             # #define would be redefined there.
             "CONFIG_TCG": 1 if "tcg" in accelerators else False,
+            "CONFIG_FDT": fdt,
         },
         "default_devices": default_devices,
         "device_set": str(tag.devices) if tag and tag.devices else devmak,
@@ -235,6 +241,7 @@ def _qemu_targets_impl(mctx):
         "options": OPTIONS | {k: k in features for k in ["pixman", "slirp"]} | {
             "coroutine_backend": "windows" if windows else OPTIONS["coroutine_backend"],
             "host_cpu": host_cpu,
+            "fdt": fdt,
         },
         "profile": profile,
         "trace_backends": backends,
@@ -252,7 +259,9 @@ def _qemu_targets_impl(mctx):
         "--disable-plugins",
         "--disable-rust",
         "--disable-gio",
-    ] + ["--{}-{}".format("enable" if feature in features else "disable", feature) for feature in ["pixman", "slirp"]] + [
+    ] + ["--{}-{}".format("enable" if feature in features else "disable", feature) for feature in ["pixman", "slirp"]] + (
+        ["--enable-fdt=system"] if fdt else []
+    ) + [
         "--disable-download",
         "--enable-trace-backends=" + ",".join(backends),
     ] + ([] if default_devices else ["--without-default-devices"])

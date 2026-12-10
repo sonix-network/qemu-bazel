@@ -349,8 +349,11 @@ qemu_target_source_set(
     deps = [":headers"],
 )
 
-qemu_source_set(
+# hw/arm's arm_common_ss, compiled per base architecture (hw_common_arch).
+qemu_target_source_set(
     name = "arm_common_ss",
+    arch = "arm",
+    kind = "common_arch",
     visibility = ["//:__subpackages__"],
     when = [
         when(

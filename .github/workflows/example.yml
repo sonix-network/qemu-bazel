@@ -31,9 +31,10 @@ jobs:
         if: runner.os == 'Linux' && runner.arch == 'X64'
         working-directory: dev
         run: bazelisk test --test_output=errors @qemu//bazel/config:host_test @qemu//:config_host_test @qemu//:kvm_smoke_test
-      # TCG needs no /dev/kvm, so the TCG-only workspace boots a guest on any runner.
+      # TCG needs no /dev/kvm, so the TCG-only workspace boots a guest on any
+      # runner. On Linux aarch64 it is the explicit way to the x86_64 guest.
       - name: Test the TCG configuration and run guest code under TCG
-        if: runner.os == 'Linux' && runner.arch == 'X64'
+        if: runner.os == 'Linux'
         working-directory: dev/tcg
         run: bazelisk test --test_output=all @qemu//:config_host_test @qemu//:tcg_smoke_test @qemu//:tcg_boot_test
       - name: Check the rules_qemu adapter with TCG
@@ -44,14 +45,38 @@ jobs:
         if: runner.os == 'Linux' && runner.arch == 'X64'
         working-directory: example
         run: bazelisk test --test_strategy=standalone --test_output=all //:x86_64_uart_test
-      - name: Smoke-test the Linux aarch64 module natively
+      # The default on a Linux aarch64 host is KVM, like x86-64: dev/ builds
+      # qemu-system-aarch64. No --config: a native build targets the host.
+      - name: Build and test the Linux aarch64 default (KVM) natively
         if: runner.os == 'Linux' && runner.arch == 'ARM64'
         working-directory: dev
-        # No --config: a native build targets the aarch64 host itself.
-        run: bazelisk test --test_output=all @qemu//:config_host_test @qemu//:tcg_smoke_test @qemu//:tcg_boot_test
+        run: |
+          bazelisk build @qemu//:qemu-system-aarch64 @qemu//:qemu-system-aarch64_info
+          bazelisk test --test_output=all @qemu//bazel/config:host_test @qemu//:config_host_test @qemu//:kvm_smoke_test @qemu//:kvm_boot_test
+      # Hosted runners may not expose /dev/kvm. kvm_boot_test then skips, which
+      # Bazel reports as a pass, so say which one happened.
+      - name: Report whether the KVM guest boot ran or was skipped
+        if: runner.os == 'Linux' && runner.arch == 'ARM64'
+        working-directory: dev
+        run: |
+          log="$(bazelisk info bazel-testlogs)/external/qemu+/kvm_boot_test/test.log"
+          if grep -q "skipped 'KVM is unavailable on this host'" "$log"; then
+            echo "::notice title=KVM guest boot::skipped, no usable /dev/kvm on this runner; only the build, registration and virt's devices (under qtest) were tested"
+          elif grep -q '^kvm PL011: ' "$log"; then
+            echo "::notice title=KVM guest boot::ran under KVM"
+          else
+            echo "::error title=KVM guest boot::neither ran nor skipped; see $log"
+            exit 1
+          fi
+      # dev/kvm requests KVM explicitly; it builds the same configuration.
+      - name: Test the Linux aarch64 KVM configuration natively
+        if: runner.os == 'Linux' && runner.arch == 'ARM64'
+        working-directory: dev/kvm
+        run: bazelisk test --test_output=all @qemu//:config_host_test @qemu//:kvm_smoke_test @qemu//:kvm_boot_test
+      # The x86_64 guest needs TCG on this host, which example/tcg requests.
       - name: Build and test the UART guest under TCG on Linux aarch64
         if: runner.os == 'Linux' && runner.arch == 'ARM64'
-        working-directory: example
+        working-directory: example/tcg
         run: bazelisk test --test_strategy=standalone --test_output=all //:x86_64_uart_test
       - name: Check the supported Windows MinGW GLib targets
         if: runner.os == 'Windows'
@@ -110,26 +135,39 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
           persist-credentials: false
-      - name: Cross-build both profiles for Linux aarch64
+      # The Linux aarch64 default is KVM, so both profiles build qemu-system-aarch64.
+      - name: Cross-build both profiles' default (KVM) for Linux aarch64
         run: |
           for workspace in dev dev/default; do
             (
               cd "$workspace" &&
-                bazelisk build --config=linux_aarch64 @qemu//:qemu-system-x86_64 \
-                  @qemu//:qemu-system-x86_64_info @qemu//:qemu-img @qemu//:firmware
+                bazelisk build --config=linux_aarch64 @qemu//:qemu-system-aarch64 \
+                  @qemu//:qemu-system-aarch64_info @qemu//:qemu-img @qemu//:firmware
             ) || exit 1
           done
+      # The x86_64 guest on Linux aarch64 is an explicit TCG choice.
+      - name: Cross-build the TCG configuration (x86_64 guest) for Linux aarch64
+        working-directory: dev/tcg
+        run: |
+          bazelisk build --config=linux_aarch64 @qemu//:qemu-system-x86_64 \
+            @qemu//:qemu-system-x86_64_info @qemu//:qemu-img @qemu//:firmware
       # binfmt_misc runs the aarch64 emulator transparently on this x86_64 runner.
       - name: Install the aarch64 user-mode emulator
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends qemu-user-static
-      - name: Smoke-test the cross-built emulator under user-mode emulation
-        working-directory: dev
+      - name: Smoke-test the cross-built TCG emulator under user-mode emulation
+        working-directory: dev/tcg
         run: bazelisk test --config=linux_aarch64 --test_output=all @qemu//:tcg_smoke_test
       # The header check runs on this runner's Python against the aarch64
       # configuration; the target's dynamically linked Python needs an
       # aarch64 loader that binfmt_misc cannot supply.
-      - name: Check the aarch64 config-host.h against its configure arguments
+      - name: Check the aarch64 TCG config-host.h against its configure arguments
+        working-directory: dev/tcg
+        run: bazelisk test --repo_env=QEMU_HOST_CPU=aarch64 --test_output=errors @qemu//:config_host_test
+      - name: Smoke-test the cross-built default (KVM) emulator under user-mode emulation
+        working-directory: dev
+        run: bazelisk test --config=linux_aarch64 --test_output=all @qemu//:kvm_smoke_test
+      - name: Check the aarch64 default (KVM) config-host.h against its configure arguments
         working-directory: dev
         run: bazelisk test --repo_env=QEMU_HOST_CPU=aarch64 --test_output=errors @qemu//:config_host_test

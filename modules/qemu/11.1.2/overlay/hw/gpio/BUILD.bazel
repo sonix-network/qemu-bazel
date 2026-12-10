@@ -1,6 +1,93 @@
-# Placeholder until this directory is built with Bazel.
-load("//bazel:qemu.bzl", "qemu_package")
+load("@rules_cc//cc:cc_library.bzl", "cc_library")
+load("//bazel:qemu.bzl", "qemu_package", "qemu_source_set", "when")
+
+# Translated from hw/gpio/meson.build.
 
 exports_files(["trace-events"], visibility = ["//:__subpackages__"])
+
+cc_library(
+    name = "headers",
+    hdrs = glob(["*.h"]),
+    visibility = ["//:__subpackages__"],
+)
+
+qemu_source_set(
+    name = "system_ss",
+    kind = "system",
+    visibility = ["//:__subpackages__"],
+    when = [
+        when(
+            "CONFIG_GPIO_KEY",
+            ["gpio_key.c"],
+        ),
+        when(
+            "CONFIG_GPIO_MPC8XXX",
+            ["mpc8xxx.c"],
+        ),
+        when(
+            "CONFIG_GPIO_PWR",
+            ["gpio_pwr.c"],
+        ),
+        when(
+            "CONFIG_PCA9552",
+            ["pca9552.c"],
+        ),
+        when(
+            "CONFIG_PCA9554",
+            ["pca9554.c"],
+        ),
+        when(
+            "CONFIG_PL061",
+            ["pl061.c"],
+        ),
+        when(
+            "CONFIG_ZAURUS_SCOOP",
+            ["zaurus.c"],
+        ),
+        when(
+            "CONFIG_IMX",
+            ["imx_gpio.c"],
+        ),
+        when(
+            "CONFIG_NPCM7XX",
+            ["npcm7xx_gpio.c"],
+        ),
+        when(
+            "CONFIG_NRF51_SOC",
+            ["nrf51_gpio.c"],
+        ),
+        when(
+            "CONFIG_OMAP",
+            ["omap_gpio.c"],
+        ),
+        when(
+            "CONFIG_RASPI",
+            [
+                "bcm2835_gpio.c",
+                "bcm2838_gpio.c",
+            ],
+        ),
+        when(
+            "CONFIG_STM32L4X5_SOC",
+            ["stm32l4x5_gpio.c"],
+        ),
+        when(
+            "CONFIG_ASPEED_SOC",
+            [
+                "aspeed_gpio.c",
+                "aspeed_sgpio.c",
+            ],
+        ),
+        when(
+            "CONFIG_SIFIVE_GPIO",
+            ["sifive_gpio.c"],
+        ),
+        when(
+            "CONFIG_PCF8574",
+            ["pcf8574.c"],
+        ),
+    ],
+    deps = [":headers"],
+)
 
 qemu_package()

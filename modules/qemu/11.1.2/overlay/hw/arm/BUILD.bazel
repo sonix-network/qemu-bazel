@@ -367,7 +367,12 @@ qemu_target_source_set(
             ],
         ),
     ],
-    deps = [":headers"],
+    deps = [
+        ":headers",
+        "//hw/acpi:headers",
+        # smmuv3-accel.c (CONFIG_ARM_SMMUV3_ACCEL) includes hw/vfio/pci.h.
+        "//hw/vfio:headers",
+    ],
 )
 
 qemu_archive_part(

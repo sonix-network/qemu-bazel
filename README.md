@@ -14,8 +14,8 @@ Do not use `11.1.2-r0`: Bazel sorts it before `11.1.2`.
 **This downstream overlay is AI-generated. It is not part of upstream QEMU and
 is not supported by the QEMU project.** It builds a static Linux x86-64 system
 emulator with KVM and a Windows x86-64 emulator with WHPX, both without TCG by
-default, and a static Linux aarch64 build of the same x86-64 system emulator
-with TCG.
+default, and a static Linux aarch64 `qemu-system-aarch64` with KVM. On request,
+Linux aarch64 also builds the x86-64 system emulator with TCG.
 It is not a replacement for QEMU’s upstream Meson build. The module does not
 register a compiler. The generators use pinned Python 3.12, and configuration
 uses rules_python’s managed host interpreter.
@@ -57,22 +57,29 @@ apply.
 
 ## Linux aarch64
 
-On a Linux aarch64 host, the module builds the same `x86_64-softmmu` emulator
-with TCG: upstream QEMU offers KVM on aarch64 only to the `aarch64-softmmu`
-target. The configuration, generated headers and source selection follow
-upstream `meson.build` for an aarch64 host. Both developer workspaces
-register the Zig/musl toolchain for aarch64, and a native Linux build
-targets `//:host_musl`, the machine running Bazel with musl. So on a Linux
-aarch64 host the usual commands need no flag:
+On a Linux aarch64 host, the accelerator defaults to KVM, as on Linux
+x86-64, so the module builds `qemu-system-aarch64` for the `virt` machine
+(see [KVM on Linux aarch64](#kvm-on-linux-aarch64)): upstream QEMU offers KVM
+on aarch64 only to the `aarch64-softmmu` target. The x86-64 system emulator
+is an explicit choice there, with `qemu.configure(accelerators = ["tcg"])`.
+The configuration, generated headers and source selection follow upstream
+`meson.build` for an aarch64 host. The developer workspaces register the
+Zig/musl toolchain for aarch64, and a native Linux build targets
+`//:host_musl`, the machine running Bazel with musl. So on a Linux aarch64
+host the usual commands need no flag:
 
 ```sh
-for workspace in dev dev/default; do
-  (
-    cd "$workspace" &&
-      bazel build @qemu//:qemu-system-x86_64 @qemu//:qemu-system-x86_64_info &&
-      bazel test @qemu//:tcg_smoke_test
-  ) || exit 1
-done
+cd dev
+bazel build @qemu//:qemu-system-aarch64 @qemu//:qemu-system-aarch64_info
+bazel test @qemu//:kvm_smoke_test @qemu//:kvm_boot_test
+```
+
+The TCG workspace [`dev/tcg/`](dev/tcg/) builds the x86-64 emulator instead:
+
+```sh
+cd dev/tcg
+bazel build @qemu//:qemu-system-x86_64 @qemu//:qemu-system-x86_64_info
+bazel test @qemu//:tcg_smoke_test @qemu//:tcg_boot_test
 ```
 
 To cross-compile from Linux x86-64, add `--config=linux_aarch64`. It selects
@@ -85,6 +92,43 @@ silicon, keep the x86-64 configuration as before;
 consumer cross-compiling from x86-64 passes the same two settings. Running the
 smoke test from x86-64 requires an aarch64 user-mode emulator registered with
 `binfmt_misc`, such as Debian's or Ubuntu's `qemu-user-static`.
+
+### KVM on Linux aarch64
+
+By default, or with `qemu.configure(accelerators = ["kvm"])`, a Linux aarch64
+host builds `qemu-system-aarch64` for the `virt` machine, accelerated by KVM,
+as upstream's `kvm_targets` does. That build has no TCG: upstream enables TCG for
+every target once it is on, and this overlay does not build the ARM TCG
+frontend, so an aarch64 host rejects `["kvm", "tcg"]`. The `minimal` profile
+uses upstream's `aarch64-softmmu/minimal.mak` (`CONFIG_ARM_VIRT=y`). `virt`
+needs libfdt, which comes from the `dtc` module. Guests boot with `-kernel`:
+the firmware directory holds only the device ROMs that the Kconfig symbols
+select, and no UEFI firmware.
+
+The Linux-only workspace [`dev/kvm/`](dev/kvm/) adds just
+`accelerators = ["kvm"]` to `dev/`, which requires KVM rather than relying
+on the default. On Linux x86-64 it is the usual KVM build; on a Linux
+aarch64 host it builds `qemu-system-aarch64`, with no flag:
+
+```sh
+cd dev/kvm
+bazel build @qemu//:qemu-system-aarch64 @qemu//:qemu-system-aarch64_info
+bazel test @qemu//:config_host_test @qemu//:kvm_smoke_test @qemu//:kvm_boot_test
+```
+
+From Linux x86-64, `--config=linux_aarch64` cross-compiles the same build.
+
+`@qemu//:kvm_smoke_test` checks registration (the `virt` machine and KVM's
+`host` CPU) and needs no `/dev/kvm`. It also starts `virt` under the `qtest`
+accelerator with the boot test's memory and devices, stopped before the
+first instruction, so a device type that `virt` creates but the build omits
+fails there. `@qemu//:kvm_boot_test` boots a small
+AArch64 ELF with KVM that writes to the PL011 UART and powers off through
+PSCI; it reports a skip when `/dev/kvm` is unusable. CI builds the KVM
+configuration natively on GitHub's `ubuntu-24.04-arm` runner and
+cross-compiled, and runs the smoke test on both. The hosted runner is not
+expected to expose `/dev/kvm`, so the boot test there reports a skip rather
+than booting a guest.
 
 ## Windows x86-64
 
@@ -160,7 +204,8 @@ The root module can also supply its own `.mak` file as `devices`, choose
 `device_mode = "allnoconfig"` or `"defconfig"`, and select any subset of
 `["pixman", "slirp"]` as `features`. GLib and zlib are required. The
 `trace_backends` choices are `simple`, `log`, and `nop` (`nop` must stand alone).
-The accelerator defaults to KVM on Linux and WHPX on Windows. Supply
+The accelerator defaults to KVM on Linux, x86-64 and aarch64 alike, and WHPX
+on Windows. Supply
 `accelerators = ["kvm"]` or `accelerators = ["whpx"]` to require a particular
 accelerator on its supported host. On Linux and Windows, `accelerators` may
 also include `"tcg"`, QEMU's own translator, which needs no hypervisor: for
@@ -206,14 +251,21 @@ bazel build //:x86_64_uart_test
 bazel test --test_strategy=standalone --test_output=all //:x86_64_uart_test
 ```
 
-On a Linux aarch64 host, the same commands run the guest under TCG.
+On a Linux aarch64 host, the default is KVM for `aarch64-softmmu`, so the
+x86-64 guest needs TCG explicitly. [`example/tcg/`](example/tcg/) depends on
+the example with `qemu.configure(profile = "default", accelerators = ["tcg"])`:
+
+```sh
+cd example/tcg
+bazel test --test_strategy=standalone --test_output=all //:x86_64_uart_test
+```
 
 [`example/`](example/) pins Rust 1.91.1 with `rules_rust`. A platform transition
 builds the `no_std` guest for `x86_64-unknown-none` with the pinned `rust-lld`.
 The Python test runs the native x86-64 QEMU executable. The `rules_qemu`
 adapter resolves the source-built emulator, firmware and accelerator for the
-execution platform. Linux uses pinned Zig/musl with KVM on x86-64 and TCG on
-aarch64. Windows uses pinned Zig/MinGW with WHPX.
+execution platform. Linux uses pinned Zig/musl with KVM on x86-64, and TCG on
+aarch64 through `example/tcg`. Windows uses pinned Zig/MinGW with WHPX.
 
 Both profiles have q35, `isa-serial` (COM1), and `isa-debug-exit`. The example
 configures `default` to exercise the default device profile. QEMU loads the

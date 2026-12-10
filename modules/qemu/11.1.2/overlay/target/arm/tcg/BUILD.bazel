@@ -1,6 +1,15 @@
-# Placeholder until this directory is built with Bazel.
+# Placeholder until this directory is built with Bazel; the target/arm
+# sources include its headers (target_inc) whatever the accelerator.
+load("@rules_cc//cc:cc_library.bzl", "cc_library")
 load("//bazel:qemu.bzl", "qemu_package")
 
 exports_files(["trace-events"], visibility = ["//:__subpackages__"])
+
+cc_library(
+    name = "headers",
+    hdrs = glob(["*.h"]),
+    textual_hdrs = glob(["*.inc"]),
+    visibility = ["//target/arm:__pkg__"],
+)
 
 qemu_package()

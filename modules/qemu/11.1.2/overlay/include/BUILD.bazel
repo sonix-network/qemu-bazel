@@ -40,5 +40,7 @@ cc_library(
         "//ui/shader:genh",
         "@glib//glib",
         "@glib//gmodule:headers",
-    ] + (["@pixman"] if qemu_enabled("pixman") else []),
+    ] + (["@pixman"] if qemu_enabled("pixman") else []) + (
+        ["@dtc//libfdt"] if qemu_enabled("CONFIG_FDT") else []
+    ),
 )
