@@ -1,6 +1,86 @@
-# Placeholder until this directory is built with Bazel.
-load("//bazel:qemu.bzl", "qemu_package")
+load("@rules_cc//cc:cc_library.bzl", "cc_library")
+load("//bazel:python_gen.bzl", "python_gen")
+load("//bazel:qemu.bzl", "qemu_package", "qemu_target_source_set", "when")
+
+# Translated from target/ppc/meson.build.
 
 exports_files(["trace-events"], visibility = ["//:__subpackages__"])
+
+cc_library(
+    name = "headers",
+    visibility = ["//:__subpackages__"],
+    hdrs = glob(["*.h"]),
+    includes = ["."],
+    textual_hdrs = glob(["*.inc", "translate/*.inc"]),
+)
+
+[python_gen(
+    name = "decodetree" + width,
+    src = "insn" + width + ".decode",
+    outs = ["decode-insn" + width + ".c.inc"],
+    arguments = ["--static-decode=decode_insn" + width, "--insnwidth=" + width, "-o", "{out}", "{src}"],
+    script = "//scripts:decodetree.py",
+) for width in ["32", "64"]]
+
+qemu_target_source_set(
+    name = "ppc_ss",
+    srcs = [
+        "cpu-models.c",
+        "cpu.c",
+        "cpu_init.c",
+        "excp_helper.c",
+        "gdbstub.c",
+        "helper_regs.c",
+    ],
+    arch = "ppc",
+    visibility = ["//:__subpackages__"],
+    when = [
+        when(
+            "CONFIG_TCG",
+            [
+                "dfp_helper.c",
+                "fpu_helper.c",
+                "int_helper.c",
+                "mem_helper.c",
+                "misc_helper.c",
+                "tcg-excp_helper.c",
+                "timebase_helper.c",
+                "translate.c",
+                "power8-pmu.c",
+            ],
+        ),
+    ],
+    textual_hdrs = ["decode-insn32.c.inc", "decode-insn64.c.inc"],
+    deps = [":headers"],
+)
+
+qemu_target_source_set(
+    name = "ppc_system_ss",
+    srcs = [
+        "arch_dump.c",
+        "machine.c",
+        "mmu-hash32.c",
+        "mmu-booke.c",
+        "mmu_common.c",
+        "monitor.c",
+        "ppc-qmp-cmds.c",
+    ],
+    arch = "ppc",
+    visibility = ["//:__subpackages__"],
+    when = [
+        when("CONFIG_TCG", ["mmu_helper.c"], if_false = ["tcg-stub.c"]),
+        when("CONFIG_KVM", ["kvm.c"]),
+        when(
+            "TARGET_PPC64",
+            [
+                "compat.c",
+                "mmu-book3s-v3.c",
+                "mmu-hash64.c",
+                "mmu-radix64.c",
+            ],
+        ),
+    ],
+    deps = [":headers"],
+)
 
 qemu_package()

@@ -42,5 +42,5 @@ cc_library(
         "@glib//gmodule:headers",
     ] + (["@pixman"] if qemu_enabled("pixman") else []) + (
         ["@dtc//libfdt"] if qemu_enabled("CONFIG_FDT") else []
-    ),
+    ) + (["//bazel/capstone"] if qemu_enabled("capstone") else []),
 )

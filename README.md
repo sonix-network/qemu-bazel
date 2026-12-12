@@ -234,6 +234,33 @@ It omits the Linux- or KVM-dependent device options for guest Hyper-V
 (VMBus and test devices), Xen emulation, VFIO/IOMMUFD, ivshmem, host input,
 virtio-mem, VT-d acceleration, SEV, SGX, TDX, and the OVMF device option.
 
+## PowerPC system emulation on Linux x86-64
+
+Opt in from the root module.
+
+```starlark
+qemu = use_extension("@qemu//bazel/config:targets.bzl", "qemu_targets")
+qemu.configure(target = "ppc-softmmu", accelerators = ["tcg"])
+```
+
+This selects the Bamboo machine and its PPC440/4xx devices using the minimal
+profile, including QEMU's generic loader for direct guest loads. `devices` may
+name a custom `allnoconfig` seed for Bamboo. For example, add
+`CONFIG_PCI_TESTDEV=y` to the built-in seed to include the PCI test device. The
+full PPC default device set is outside the supported build. Capstone supplies the PowerPC
+disassembler and libfdt supplies device tree handling. The `firmware` target
+stages the pinned release's `bamboo.dtb` for use with `-L`.
+
+```sh
+(cd dev/ppc && bazel build @qemu//:qemu-system-ppc @qemu//:firmware)
+(cd dev/ppc && bazel test --test_output=all @qemu//:tcg_smoke_test)
+(cd dev/kvm && bazel build @qemu//:qemu-system-x86_64 && bazel test @qemu//:kvm_smoke_test)
+```
+
+The PPC smoke test checks `-M help`, starts Bamboo with the CPU stopped, checks
+PPC disassembly through the monitor, and quits through QMP. The default
+target and accelerator selection remain the same for existing consumers.
+
 ## Use with `rules_qemu`
 
 The [toolchain example](dev/rules_qemu/) adapts the source-built emulator,

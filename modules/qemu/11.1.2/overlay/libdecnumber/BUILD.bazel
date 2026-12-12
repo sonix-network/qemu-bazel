@@ -1,4 +1,16 @@
-# Placeholder until this directory is built with Bazel.
-load("//bazel:qemu.bzl", "qemu_package")
+load("//bazel:qemu.bzl", "qemu_package", "qemu_target_source_set")
+
+# libdecnumber/meson.build, used by the PPC decimal floating-point helpers.
+qemu_target_source_set(
+    name = "libdecnumber",
+    srcs = [
+        "decContext.c",
+        "decNumber.c",
+        "dpd/decimal128.c",
+        "dpd/decimal32.c",
+        "dpd/decimal64.c",
+    ],
+    arch = "ppc",
+)
 
 qemu_package()

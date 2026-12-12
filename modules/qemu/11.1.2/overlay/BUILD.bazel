@@ -71,6 +71,7 @@ _ROM_BY_DEVICE = {
     "FW_CFG_DMA": ["vgabios-ramfb.bin"],
     "MICROVM": ["bios-microvm.bin", "qboot.rom"],
     "NE2000_PCI": ["efi-ne2k_pci.rom", "pxe-ne2k_pci.rom"],
+    "PPC440": ["dtb/bamboo.dtb"],
     "PCNET_PCI": ["efi-pcnet.rom", "pxe-pcnet.rom"],
     "QXL": ["vgabios-qxl.bin"],
     "RTL8139_PCI": ["efi-rtl8139.rom", "pxe-rtl8139.rom"],
@@ -85,8 +86,7 @@ _ROM_BY_DEVICE = {
 
 _PC_BOOT_ROMS = ["bios-256k.bin", "bios.bin", "kvmvapic.bin", "linuxboot_dma.bin", "multiboot_dma.bin", "pvh.bin"]
 
-# The configured system emulator: x86_64-softmmu, or aarch64-softmmu for KVM
-# on an aarch64 host (bazel/config/host.bzl).
+# The configured system emulator, selected by qemu_targets.
 _SYSTEM_TARGET = [t for t in TARGETS if t.endswith("-softmmu")][0]
 _SYSTEM_CONFIG = TARGETS[_SYSTEM_TARGET]
 _EMULATOR = "qemu-system-" + _SYSTEM_CONFIG["TARGET_NAME"]
@@ -524,7 +524,18 @@ _SMOKE_DEVICE_SET = (
     ],
     data = [":firmware", ":" + _EMULATOR],
     target_compatible_with = _LINUX_HOST if accelerator in SETTINGS["accelerators"] else ["@platforms//:incompatible"],
-) for accelerator in ["kvm", "tcg"] if not CONFIG_HOST["CONFIG_WIN32"]]
+) for accelerator in ["kvm", "tcg"] if not CONFIG_HOST["CONFIG_WIN32"] and _SYSTEM_TARGET != "ppc-softmmu"]
+
+[py_test(
+    name = "tcg_smoke_test",
+    srcs = ["//bazel:ppc_smoke_test.py"],
+    main = "ppc_smoke_test.py",
+    legacy_create_init = False,
+    args = ["$(rlocationpath :{})".format(_EMULATOR), "$(rlocationpath :firmware)"],
+    data = [":firmware", ":" + _EMULATOR],
+    target_compatible_with = _LINUX_HOST,
+    deps = ["@rules_python//python/runfiles"],
+) for target in TARGETS if target == "ppc-softmmu"]
 
 # Boots an AArch64 guest with KVM; reports a skip without a usable /dev/kvm.
 py_test(

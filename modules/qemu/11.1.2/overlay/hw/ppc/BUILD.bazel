@@ -1,6 +1,25 @@
-# Placeholder until this directory is built with Bazel.
-load("//bazel:qemu.bzl", "qemu_package")
+load("@rules_cc//cc:cc_library.bzl", "cc_library")
+load("//bazel:qemu.bzl", "qemu_package", "qemu_target_source_set", "when")
+
+# PPC440 and its dependencies from hw/ppc/meson.build.
 
 exports_files(["trace-events"], visibility = ["//:__subpackages__"])
+
+cc_library(
+    name = "headers",
+    hdrs = glob(["*.h"]),
+)
+
+qemu_target_source_set(
+    name = "ppc_ss",
+    srcs = ["ppc.c", "ppc_booke.c"],
+    arch = "ppc",
+    when = [
+        when("CONFIG_FDT_PPC", ["fdt.c"]),
+        when("CONFIG_PPC440", ["ppc440_bamboo.c", "ppc440_uc.c"]),
+        when("CONFIG_PPC4XX", ["ppc4xx_devs.c", "ppc4xx_sdram.c"]),
+    ],
+    deps = [":headers"],
+)
 
 qemu_package()

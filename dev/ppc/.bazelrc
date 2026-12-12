@@ -1,0 +1,5 @@
+common --enable_platform_specific_config
+common:linux --registry=file://%workspace%/../..
+common:linux --registry=https://bcr.bazel.build
+
+import %workspace%/../build.bazelrc
