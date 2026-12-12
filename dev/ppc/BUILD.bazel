@@ -1,0 +1,5 @@
+platform(
+    name = "host_musl",
+    constraint_values = ["@zig_sdk//libc:musl"],
+    parents = ["@platforms//host"],
+)

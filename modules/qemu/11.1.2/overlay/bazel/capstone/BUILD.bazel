@@ -1,0 +1,10 @@
+load("@rules_cc//cc:cc_library.bzl", "cc_library")
+
+# QEMU expects the include path advertised by Capstone's pkg-config file.
+cc_library(
+    name = "capstone",
+    hdrs = ["capstone.h"],
+    strip_include_prefix = "/bazel/capstone",
+    visibility = ["//include:__pkg__"],
+    deps = ["@capstone"],
+)

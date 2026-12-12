@@ -3,9 +3,10 @@
 This is a downstream Bazel build, not QEMU's upstream build system. The
 upstream release archive is unchanged. The overlay is maintained in
 [sonix-network/qemu-bazel](https://github.com/sonix-network/qemu-bazel).
-The `qemu` module builds the x86-64 system emulator natively for Linux
-(KVM, static) and Windows (WHPX), without TCG. It does not replace the
-`rules_qemu` toolchain rules. Consumers supply a compatible C toolchain.
+The `qemu` module builds a QEMU system emulator with the selected target and
+accelerator. On Linux x86-64 the default is x86-64/KVM, with a separate
+PPC/Bamboo option using TCG. Consumers supply a compatible C toolchain. See
+the [registry README](../../README.md) for supported configurations.
 
 The checked-in BUILD files describe QEMU's source sets. Device selection
 runs QEMU's Kconfig generator under rules_python's managed host interpreter;

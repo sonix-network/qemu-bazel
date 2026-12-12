@@ -60,6 +60,7 @@ def qemu_target(host_cpu, accelerators):
 # The built-in device set of the minimal profile for each target.
 MINIMAL_DEVICES = {
     "aarch64-softmmu": "minimal",  # CONFIG_ARM_VIRT=y
+    "ppc-softmmu": "bamboo",
     "x86_64-softmmu": "q35",
 }
 

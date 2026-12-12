@@ -12,6 +12,8 @@ __pycache__/
 /dev/kvm/MODULE.bazel.lock
 /dev/tcg/bazel-*
 /dev/tcg/MODULE.bazel.lock
+/dev/ppc/bazel-*
+/dev/ppc/MODULE.bazel.lock
 /example/bazel-*
 /example/MODULE.bazel.lock
 /example/tcg/bazel-*

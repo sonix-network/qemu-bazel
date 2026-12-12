@@ -8,6 +8,7 @@ module(
 )
 
 bazel_dep(name = "bazel_skylib", version = "1.9.2")
+bazel_dep(name = "capstone", version = "6.0.0-alpha.11")
 bazel_dep(name = "package_metadata", version = "0.0.15")
 bazel_dep(name = "platforms", version = "1.1.0")
 bazel_dep(name = "rules_cc", version = "0.2.17")
@@ -19,7 +20,7 @@ bazel_dep(name = "rules_shell", version = "0.10.0")
 # .bcr.3 runs the GLib visibility-macro generator on the exec interpreter.
 bazel_dep(name = "glib", version = "2.84.4.bcr.3")
 
-# libfdt, for targets with TARGET_NEED_FDT (aarch64-softmmu).
+# libfdt, for targets that require it (including Bamboo).
 bazel_dep(name = "dtc", version = "1.7.2.bcr.2")
 bazel_dep(name = "libslirp", version = "4.9.5")
 bazel_dep(name = "pcre2", version = "10.49.bcr.1")

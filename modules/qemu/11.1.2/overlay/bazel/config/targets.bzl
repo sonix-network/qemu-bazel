@@ -64,6 +64,23 @@ def _host_kconfig(h):
             syms.append(sym + "=y")
     return syms
 
+# hw/ppc/Kconfig machine selections beyond the Bamboo source set.
+_OTHER_PPC_MACHINES = [
+    "AMIGAONE",
+    "E500PLAT",
+    "MAC_NEWWORLD",
+    "MAC_OLDWORLD",
+    "MPC8544DS",
+    "PEGASOS",
+    "POWERNV",
+    "PPC405",
+    "PREP",
+    "PSERIES",
+    "RS6000_MC",
+    "SAM460EX",
+    "VIRTEX",
+]
+
 def _src(mctx, path):
     """A file of the source tree, by its path from the top."""
     return mctx.path(Label("//:" + path))
@@ -136,6 +153,10 @@ def _target_config(mctx, target, devmak, settings, python):
         if res.return_code:
             fail("minikconf failed for {}:\n{}".format(target, res.stderr))
         devs = _keyval(res.stdout)
+        if target == "ppc-softmmu":
+            other_machines = [machine for machine in _OTHER_PPC_MACHINES if devs.get("CONFIG_" + machine) == "y"]
+            if devs.get("CONFIG_PPC440") != "y" or other_machines:
+                fail("ppc-softmmu requires CONFIG_PPC440=y with no other PPC machines; requested {}".format(other_machines))
         cfg.update(devs)
         cfg["DEVICES"] = sorted(devs.keys())
 
@@ -198,9 +219,17 @@ def _qemu_targets_impl(mctx):
     profile = tag.profile if tag else "minimal"
     accelerators = tag.accelerators if tag and tag.accelerators else [accelerator]
     _check_choices("accelerators", accelerators, accelerator_choices)
-    target = qemu_target(host_cpu, accelerators)
-    if not target:
-        fail("an aarch64 host builds aarch64-softmmu with KVM or x86_64-softmmu with TCG, not both")
+    requested_target = tag.target if tag else ""
+    if requested_target == "ppc-softmmu":
+        if mctx.os.name != "linux" or host_cpu != "x86_64" or accelerators != ["tcg"]:
+            fail("ppc-softmmu requires a Linux x86-64 build with accelerators = [\"tcg\"]")
+        target = requested_target
+    else:
+        target = qemu_target(host_cpu, accelerators)
+        if not target:
+            fail("an aarch64 host builds aarch64-softmmu with KVM or x86_64-softmmu with TCG, not both")
+        if requested_target and requested_target != target:
+            fail("target {} is unavailable for this host and accelerator selection".format(requested_target))
     default_devices = profile == "default"
     devmak = "default" if default_devices else MINIMAL_DEVICES[target]
     devmak_path = _src(mctx, "configs/devices/{}/{}.mak".format(target, devmak))
@@ -209,8 +238,13 @@ def _qemu_targets_impl(mctx):
     if tag and tag.device_mode:
         default_devices = tag.device_mode == "defconfig"
 
-    # meson.build: libfdt for targets with TARGET_NEED_FDT (configs/targets).
-    fdt = _keyval(mctx.read(_src(mctx, "configs/targets/" + target + ".mak"))).get("TARGET_NEED_FDT") == "y"
+    ppc = target == "ppc-softmmu"
+    if ppc and default_devices:
+        fail("ppc-softmmu currently supports the Bamboo allnoconfig device set")
+
+    # Bamboo's PPC440 Kconfig entry depends on libfdt despite ppc-softmmu
+    # having no unconditional TARGET_NEED_FDT in QEMU's target config.
+    fdt = ppc or _keyval(mctx.read(_src(mctx, "configs/targets/" + target + ".mak"))).get("TARGET_NEED_FDT") == "y"
     backends = tag.trace_backends if tag else ["profile-default"]
     if backends == ["profile-default"]:
         backends = ["simple"] if profile == "default" else ["nop"]
@@ -225,6 +259,7 @@ def _qemu_targets_impl(mctx):
     settings = {
         "accelerators": accelerators,
         "config_host": config_host | {
+            "CONFIG_CAPSTONE": ppc,
             "CONFIG_KVM_TARGETS": qemu_kvm_targets(config_host, accelerators),
             "CONFIG_PIXMAN": "pixman" in features,
             "CONFIG_SLIRP": "slirp" in features,
@@ -239,6 +274,7 @@ def _qemu_targets_impl(mctx):
         "device_set": str(tag.devices) if tag and tag.devices else devmak,
         "features": sorted(features),
         "options": OPTIONS | {k: k in features for k in ["pixman", "slirp"]} | {
+            "capstone": ppc,
             "coroutine_backend": "windows" if windows else OPTIONS["coroutine_backend"],
             "host_cpu": host_cpu,
             "fdt": fdt,
@@ -261,7 +297,7 @@ def _qemu_targets_impl(mctx):
         "--disable-gio",
     ] + ["--{}-{}".format("enable" if feature in features else "disable", feature) for feature in ["pixman", "slirp"]] + (
         ["--enable-fdt=system"] if fdt else []
-    ) + [
+    ) + (["--enable-capstone"] if ppc else []) + [
         "--disable-download",
         "--enable-trace-backends=" + ",".join(backends),
     ] + ([] if default_devices else ["--without-default-devices"])
@@ -294,6 +330,7 @@ qemu_targets = module_extension(
         "devices": attr.label(),
         "features": attr.string_list(default = ["profile-default"]),
         "profile": attr.string(default = "minimal", values = ["minimal", "default"]),
+        "target": attr.string(values = ["", "aarch64-softmmu", "ppc-softmmu", "x86_64-softmmu"]),
         "trace_backends": attr.string_list(default = ["profile-default"]),
     })},
 )
